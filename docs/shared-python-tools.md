@@ -7,8 +7,7 @@
   checksum, install location, pipx version, and shared application versions.
 - pipx owns shared Python applications: Hatch, PDM, Poetry, pip-tools, Pipenv,
   python-lsp-server, and yamllint are available as user commands to all projects.
-- Hatch owns private Python 3.9 and 3.10 distributions required by existing
-  Pipenv projects.
+- Hatch owns the private Python 3.9 distribution used by WaterRA.
 - Hatch owns each project's `.hatch` virtual environment.
 - direnv selects the project environment and unloads it on leaving the directory.
 
@@ -18,8 +17,8 @@ The Ansible role calls the same bootstrap, avoiding two provisioning implementat
 
 ## Current profile and provenance
 
-The reviewed profile is Linux x86_64, CPython 3.12.16, Hatch-managed Python 3.9
-and 3.10, pipx 1.17.6, Hatch
+The reviewed profile is Linux x86_64, CPython 3.12.16, Hatch-managed Python 3.9,
+pipx 1.17.6, Hatch
 1.18.2, PDM 2.29.7, Poetry 2.5.1, pip-tools 7.7.0, Pipenv 2026.10.4,
 python-lsp-server 1.15.0, and yamllint 1.38.0. These are explicit version
 decisions, not rolling
@@ -54,11 +53,13 @@ application environment uses the declared standalone Python; unrelated pipx
 environments remain untouched. Pyenv initialization has been removed from shell
 startup and fresh setup. The existing `~/.pyenv` checkout and its Python versions
 are retained as an inert local recovery copy. All managed pipx apps now use the
-declared standalone Python. The active `waterRA` and `advent_code_2021` Pipenv
-environments now use Hatch-managed Python 3.9.25 and 3.10.22 respectively. Their
-former pyenv environments remain in the laptop-tools backup directory. Keep the
-pyenv runtime data until the project environments and other consumers have been
-reviewed; no pyenv data was deleted during migration.
+declared standalone Python. WaterRA is the only Python project selected for the
+fresh-laptop setup. Its Pipenv environment was migrated to Hatch-managed Python
+3.9.25 for old-work reproducibility; its former pyenv environment remains in
+the laptop-tools backup directory. The earlier `advent_code_2021` migration is
+historical only; that project and the other outdated Pipenv projects are
+excluded from the setup plan. Their source directories were archived and then
+deleted at the user's request.
 
 `XDG_DATA_HOME`, when set, determines the data-directory prefix. Backups are
 stored under that prefix's `laptop-tools/backups`. A pre-existing pipx launcher
@@ -117,12 +118,14 @@ command links, uninstalls that pipx environment, and recreates it with the decla
 Python; pipx `--force` alone would not change the interpreter. Fresh-machine
 archive download/extraction remains untested.
 
-For Pipenv projects, `layout_pipenv` reads `python_version` from the Pipfile and
-sets `PIPENV_PYTHON` to the matching Hatch-managed runtime. Run
-`./bootstrap-tools --apply` before entering those projects on a fresh machine.
-Hatch selects the current patch release within each declared Python minor line;
-the Pipfiles do not pin the interpreter patch version. Existing environments are
-left as they are. If a project environment is missing, direnv reports that and
+For WaterRA, `layout_pipenv` reads `python_version` from the Pipfile and sets
+`PIPENV_PYTHON` to the matching Hatch-managed runtime. Run
+`./bootstrap-tools --apply` before entering WaterRA on a fresh machine.
+Hatch selects the patch release within each declared Python minor line; the
+WaterRA Pipfile pins Python 3.9, not the interpreter patch version or archive
+hash. With the pinned Hatch release, the 3.9 distribution currently resolves to
+Python 3.9.25. Existing environments are left as they are. If a project
+environment is missing, direnv reports that and
 does not install project dependencies on directory entry; create and sync it
 explicitly after reviewing the lockfile.
 
@@ -142,10 +145,10 @@ and failed venvs are preserved under
 `~/.local/share/laptop-tools/backups/python-project-venvs/` (or the equivalent
 `XDG_DATA_HOME` location).
 
-The Pipfiles and lockfiles remain in their respective project directories; they
-are not copied into dotfiles. A fresh restore needs those project files as well
-as this repository. When recreating `advent_code_2021`, apply the setuptools build
-constraint during `pipenv sync --dev` as described above.
+WaterRA's Pipfile and lockfile remain in its project directory; they are not
+copied into dotfiles. A fresh restore needs those project files as well as this
+repository. The `advent_code_2021` build-constraint note above records its prior
+migration only; it is not part of fresh-machine provisioning.
 
 Existing incompatible Python directories, conflicting compatibility aliases, and
 incomplete pipx environments stop provisioning for inspection. Failed package
