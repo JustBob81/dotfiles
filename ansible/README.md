@@ -1,7 +1,10 @@
 # Laptop configuration
 
-This is the first Ansible layer for the repaired Ubuntu 20.04 laptop. It is not
-an end-to-end fresh-machine recovery solution yet. Dotbot still manages user links.
+This guide covers two isolated profiles: `ansible/run` maintains the existing
+Ubuntu 20.04 Focal laptop, while `ansible/run-resolute` provisions Ubuntu 26.04
+Resolute. Dotbot continues to manage user links through `install.conf.yaml`.
+Neither playbook is an unattended OS installer or a complete personal-data
+restore. Start with the repository [recovery guide](../README.md).
 
 ## Ubuntu 26.04 profile
 
@@ -98,6 +101,13 @@ or constitute OS-upgrade tests. The opt-in LastPass Firefox policy was applied;
 enabled extension worked. See
 [`../docs/ubuntu-26.04-profile.md`](../docs/ubuntu-26.04-profile.md) for the
 acceptance gates and third-party review boundary.
+
+The Resolute profile installs zsh from Ubuntu's archive with the selected base
+packages, then sets the current account's login shell to `/usr/bin/zsh`. This
+matches the zsh configuration linked by Dotbot. `--check` previews the shell
+change; run `--apply --install-packages` (or `--apply --install-apps`) to install
+zsh and apply the login-shell setting. Existing shell startup files are linked
+separately by `./install`.
 
 The one-use clean cloud-image replay is `./ansible/vm-resolute/run`. It verifies
 Canonical's signed Resolute cloud-image checksums, creates a new UEFI guest disk,

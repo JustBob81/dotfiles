@@ -1,0 +1,29 @@
+---
+- name: Inspect the declared zsh login shell
+  ansible.builtin.stat:
+    path: /usr/bin/zsh
+  register: laptop_zsh_shell
+
+- name: Preview zsh login shell after selected base packages are installed
+  ansible.builtin.debug:
+    msg: Would set the current account's login shell to /usr/bin/zsh after installing the selected base package group.
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - laptop_manage_packages | bool
+    - not laptop_zsh_shell.stat.exists
+
+- name: Require zsh before changing the account login shell
+  ansible.builtin.assert:
+    that:
+      - laptop_zsh_shell.stat.exists
+      - laptop_zsh_shell.stat.executable
+    fail_msg: Install the selected zsh package group before setting zsh as the login shell.
+  when: laptop_zsh_shell.stat.exists
+
+- name: Set the current account login shell to zsh
+  ansible.builtin.user:
+    name: "{{ ansible_facts['user_id'] }}"
+    shell: /usr/bin/zsh
+  become: true
+  when: laptop_zsh_shell.stat.exists

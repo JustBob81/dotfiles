@@ -124,12 +124,14 @@
   roles:
     - role: repositories
       tags: [repositories]
+    - role: packages
+      tags: [packages]
+    - role: user_shell
+      tags: [user_shell]
     - role: application_tools
       tags: [application_tools]
     - role: idrive_tools
       tags: [idrive_tools]
-    - role: packages
-      tags: [packages]
     - role: emacs_tools
       tags: [emacs_tools]
     - role: firefox_extensions
