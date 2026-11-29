@@ -9,9 +9,10 @@ restore. Start with the repository [recovery guide](../README.md).
 ## Ubuntu 26.04 profile
 
 The separate Resolute profile is experimental and does not change the default
-Focal setup. It starts with Ubuntu-managed repositories only and a small base
-package group. No vendor repositories are configured, no partner source is
-edited, and package installation remains opt-in.
+Focal setup. Its base APT policy uses Ubuntu-managed repositories and a small
+base package group. Reviewed vendor sources are configured only when their
+corresponding applications are explicitly selected. The profile does not edit
+the Canonical partner source, and system package installation remains opt-in.
 
 Create its isolated maintained controller and explicitly run that playbook:
 
