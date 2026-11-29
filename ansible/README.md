@@ -40,6 +40,18 @@ Firefox, confirm it under `about:policies`, then sign in and complete MFA by han
 LastPass extension versions follow Mozilla Add-ons updates; credentials are not
 managed by Ansible. The same flag is available through the Focal `ansible/run`.
 
+IDrive package installation is separately opt-in:
+
+```sh
+./ansible/run-resolute --check --provision-idrive
+./ansible/run-resolute --apply --provision-idrive
+```
+
+This installs the checksum-pinned official desktop Debian package only. Account
+sign-in/MFA, encryption-key handling, backup-set selection, exclusions, and
+schedule remain manual; inspect IDrive's default backup set before allowing a
+scheduled run. See [`../docs/idrive-backups.md`](../docs/idrive-backups.md).
+
 The additional confirmed applications are a separate opt-in:
 
 ```sh

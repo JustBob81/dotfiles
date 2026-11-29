@@ -73,6 +73,7 @@
     laptop_manage_calibre: false
     laptop_manage_gnome_appearance: false
     laptop_manage_zoom: false
+    laptop_manage_idrive: false
     laptop_manage_minikube: false
     laptop_manage_emacs: false
     laptop_calibre_install_root: "{{ ansible_facts['env']['HOME'] }}/.local/opt/calibre"
@@ -125,6 +126,8 @@
       tags: [repositories]
     - role: application_tools
       tags: [application_tools]
+    - role: idrive_tools
+      tags: [idrive_tools]
     - role: packages
       tags: [packages]
     - role: emacs_tools

@@ -50,6 +50,13 @@
     "key_url": "https://zoom.us/linux/download/pubkey?version=6-7-5",
     "key_fingerprint": "84C365D6CC9A4886CA926BCC4F2197399706AC24"
   },
+  "idrive": {
+    "version": "1.13.0",
+    "package_name": "idriveforlinux",
+    "architecture": "amd64",
+    "deb_url": "https://www.idrivedownloads.com/downloads/linux/linux-desktop/IDriveForLinux.deb?ctag=07192025",
+    "sha256": "15a06ee1c7399d5de991f4f054af2897f7b7ee8e241e31d989de1bd82d91004c"
+  },
   "calibre": {
     "version": "9.19.0",
     "archive_url": "https://download.calibre-ebook.com/9.19.0/calibre-9.19.0-x86_64.txz",

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check IDrive backup freshness after login and daily
+
+[Timer]
+OnBootSec=15min
+OnCalendar=daily
+Persistent=true
+Unit=idrive-backup-health.service
+
+[Install]
+WantedBy=timers.target

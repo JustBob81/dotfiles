@@ -18,6 +18,7 @@
     laptop_manage_chrome | default(false) | bool or
     laptop_manage_parabolic | default(false) | bool or
     laptop_manage_zoom | default(false) | bool or
+    laptop_manage_idrive | default(false) | bool or
     laptop_manage_calibre | default(false) | bool or
     laptop_manage_additional_apps | default(false) | bool
 

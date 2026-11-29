@@ -82,10 +82,13 @@ require reviewing the release and changing the manifest; they do not happen
 automatically. Older versioned application directories are retained so an
 update does not delete the previous binary.
 
-IDrive was configured manually and a backup/restore sample was verified earlier.
-Its installer, service state, backup schedule, and latest backup freshness are
-not represented by the dotfiles Ansible profiles. Keep credentials and backup
-data out of Git; verify the IDrive schedule and restore separately.
+IDrive 2.30 is configured on the current laptop; a backup/restore sample was
+verified earlier. Credentials, encryption keys, client configuration, and
+backup data stay out of Git. Dotfiles links a local freshness checker and
+optional user timer for the current client's observed logs, and an opt-in Ansible
+installer for the checksum-pinned official desktop Debian package. Account setup,
+backup selection, client log validation, and restore checks remain. See
+[IDrive backup setup](idrive-backups.md).
 
 ## Recommended completion order
 
