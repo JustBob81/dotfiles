@@ -38,13 +38,57 @@ encryption-key setup, backup selection, exclusions, and scheduling by hand.
 When validating package installation in the disposable Resolute VM, do not sign
 in to the IDrive account or register that VM as a backup device.
 
-The new desktop client's storage layout and backup-log format have not been
-verified against the freshness checker below. Until that is checked on an
-isolated VM, consider the checker applicable only to the existing 2.30 client's
-observed `~/idrive/idriveIt/user_profile/.../Backup/DefaultBackupSet/LOGS` data.
-Sign-in, MFA, encryption-key choice, device registration, backup-set selection,
-and schedule remain interactive; never restore credentials or account config
-from the old machine as part of provisioning.
+## Move this laptop from Focal to Resolute
+
+This is a client migration on the existing laptop, not just a fresh-machine
+install. The current laptop uses the legacy 2.30 client, while the Resolute
+profile installs the separate `idriveforlinux` desktop package. No supported
+import of the old client's account configuration or backup history has been
+verified. Do not copy `~/idrive` into the new client, and do not remove the old
+backup or device from the IDrive account until the Resolute client has completed
+a backup and a restore has been checked.
+
+### Before reinstalling the laptop
+
+- Run `idrive-backup-health` and confirm a recent successful run. If it is stale
+  or failed, resolve that before starting the OS migration.
+- Confirm the account login, MFA recovery method, and private encryption
+  password are available outside this laptop. Keep them in the password
+  manager or another secure recovery location; never put them in this repo.
+- Record the current backup selection, exclusions, schedule, bandwidth and
+  notification settings, and the IDrive device name. Treat the old client's
+  files as reference material, not as configuration to restore automatically.
+- Confirm you can restore a representative current file and a versioned file.
+  Keep the old device/backup in the account during the transition.
+
+### After Resolute is installed
+
+1. Install the reviewed client from the repository root:
+
+   ```sh
+   ./ansible/run-resolute --apply --provision-idrive
+   ```
+
+   Do not do account sign-in in the disposable VM.
+2. On the physical laptop, sign in interactively and complete MFA. Carefully
+   review the device identity and any default-selected folders before enabling
+   a schedule. Recreate the intended selection, exclusions, and schedule from
+   the notes above; choose the same private encryption password if continuing
+   access to the existing encrypted backup requires it.
+3. Allow an initial backup to complete while the laptop is powered on and
+   online. Review the client's result and the account's web status for failures
+   or unexpected missing files. Enable the desired completion notifications.
+4. Restore a representative current file and an older version to a temporary
+   location, then compare content. Keep the prior device and backup untouched
+   until these checks succeed and the new schedule has completed another run.
+5. Only then decide whether to retire the old device/backup in the IDrive
+   account. Review retention and account-space effects before deleting anything.
+
+The existing `idrive-backup-health` checker is validated only against the old
+2.30 client's local log naming and path. After migration, do not interpret its
+failure to find logs as proof that the new client failed; until the new client's
+log format is validated and the checker is adapted, use the client status and
+IDrive web status for each backup, plus periodic restore tests.
 
 ## Freshness command
 
