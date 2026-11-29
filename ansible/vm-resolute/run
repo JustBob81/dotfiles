@@ -130,6 +130,8 @@ ssh_args=(-i "$base/id_ed25519" -p "$port" -o "IdentitiesOnly=yes" -o "ForwardAg
     -o "UserKnownHostsFile=$base/known_hosts")
 # shellcheck disable=SC2029
 ssh_guest() { ssh "${ssh_args[@]}" vmtest@127.0.0.1 "$@"; }
+# This function is invoked indirectly by the EXIT trap below.
+# shellcheck disable=SC2317
 cleanup() {
     rc=$?
     trap - EXIT INT TERM
