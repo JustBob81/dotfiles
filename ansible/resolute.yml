@@ -5,6 +5,9 @@
   become: false
   vars:
     laptop_repository_policy: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/apt-repositories-resolute.json') | from_json }}"
+    laptop_antigen_home: "{{ (ansible_facts['env']['XDG_DATA_HOME'] | default(ansible_facts['env']['HOME'] ~ '/.local/share', true)) ~ '/dotfiles-tools/antigen' }}"
+    laptop_antigen_bundles: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/antigen-bundles.json') | from_json }}"
+    laptop_manage_shell_tools: false
     laptop_expected_managed_sources: []
     laptop_disable_partner_source: false
     laptop_package_groups:
@@ -14,11 +17,17 @@
         - direnv
         - git
         - gnupg
+        - fasd
+        - fzf
         - libatomic1
+        - zsh-antigen
+        - zsh-autosuggestions
+        - zsh-syntax-highlighting
         - zsh
       containers:
         - docker.io
         - docker-compose-v2
+        - kubectx
       databases:
         - postgresql
       haskell:
@@ -126,6 +135,8 @@
       tags: [repositories]
     - role: packages
       tags: [packages]
+    - role: shell_tools
+      tags: [shell_tools]
     - role: user_shell
       tags: [user_shell]
     - role: application_tools

@@ -103,12 +103,35 @@ enabled extension worked. See
 [`../docs/ubuntu-26.04-profile.md`](../docs/ubuntu-26.04-profile.md) for the
 acceptance gates and third-party review boundary.
 
-The Resolute profile installs zsh from Ubuntu's archive with the selected base
-packages, then sets the current account's login shell to `/usr/bin/zsh`. This
-matches the zsh configuration linked by Dotbot. `--check` previews the shell
-change; run `--apply --install-packages` (or `--apply --install-apps`) to install
-zsh and apply the login-shell setting. Existing shell startup files are linked
-separately by `./install`.
+With the selected base packages, Resolute installs zsh, Antigen, fzf, fasd, zsh
+autosuggestions, and zsh syntax highlighting from Ubuntu's archive, then sets
+the current account's login shell to `/usr/bin/zsh`. `--install-apps` also
+selects the containers package group, including Ubuntu's `kubectx` package,
+which provides both `kubectx` and `kubens`. `--check` previews package and shell
+changes; run `--apply --install-packages` for the base shell or
+`--apply --install-apps` for the additional context and namespace tools.
+Existing shell startup files are linked separately by `./install`.
+
+On a fresh install, zsh loads Antigen from Ubuntu's `zsh-antigen` package.
+`antigenrc` declares the selected plugins and theme, while
+[`../config/antigen-bundles.json`](../config/antigen-bundles.json) pins the
+external Git repositories to commits observed on this laptop. With
+`--install-packages` or `--install-apps`, Ansible checks out those revisions
+into an isolated, marked cache under `~/.local/share/dotfiles-tools/antigen`.
+Antigen, autosuggestions, syntax highlighting, fzf, and fasd come from
+Ubuntu's Resolute archive. The remaining external bundles use the exact commits
+in the manifest. The cache and shell history remain outside Git. Existing
+`~/.antigen` and `~/antigen` content are preserved; the old cache is used only
+when the managed cache marker is absent.
+Kubernetes prompt status starts hidden; `kubeon` and `kubeoff` toggle it in the
+current zsh, while `kubectx` and `kubens` switch context and namespace. The
+`kubectx` APT package is part of the selected `containers` group. Nix startup
+hooks were removed from the managed Bash and zsh files; this profile has no Nix
+provisioning or activation. After `./install` and `--apply --install-packages`,
+start a new login session to use zsh. Check the login shell with
+`getent passwd "$USER"` and the prompt toggles with
+`zsh -ic 'whence -w kubeon kubeoff'`. After `--apply --install-apps`, verify
+the context and namespace tools with `command -v kubectx kubens`.
 
 The one-use clean cloud-image replay is `./ansible/vm-resolute/run`. It verifies
 Canonical's signed Resolute cloud-image checksums, creates a new UEFI guest disk,

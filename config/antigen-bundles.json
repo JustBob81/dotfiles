@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "bundles": [
+    {
+      "name": "robbyrussell/oh-my-zsh",
+      "url": "https://github.com/robbyrussell/oh-my-zsh.git",
+      "revision": "c52e646bb7b109e15f6dc4047b29ca8c8e029433"
+    },
+    {
+      "name": "zsh-users/zsh-completions",
+      "url": "https://github.com/zsh-users/zsh-completions.git",
+      "revision": "6fe9995fd953d042bb3704610f421b270ceb2319"
+    },
+    {
+      "name": "wookayin/fzf-fasd",
+      "url": "https://github.com/wookayin/fzf-fasd.git",
+      "revision": "5552cdc6316ecd440a791175b8d3b1661d3dc2d7"
+    },
+    {
+      "name": "Aloxaf/fzf-tab",
+      "url": "https://github.com/Aloxaf/fzf-tab.git",
+      "revision": "3d6aca79b68b8b98286dda2cb76076f2a2081225"
+    }
+  ]
+}

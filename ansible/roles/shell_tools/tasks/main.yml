@@ -1,0 +1,88 @@
+---
+- name: Require a valid pinned Antigen bundle manifest
+  ansible.builtin.assert:
+    that:
+      - laptop_antigen_bundles.schema_version == 1
+      - laptop_antigen_bundles.bundles | length > 0
+      - item.name is match('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')
+      - item.url is match('^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git$')
+      - item.revision is match('^[a-f0-9]{40}$')
+    fail_msg: Antigen bundle names, URLs, and commit revisions must be explicitly declared.
+  loop: "{{ laptop_antigen_bundles.bundles }}"
+  when: laptop_manage_shell_tools | default(false) | bool
+
+- name: Inspect the managed Antigen home
+  ansible.builtin.stat:
+    path: "{{ laptop_antigen_home }}"
+  register: laptop_antigen_home_stat
+  when: laptop_manage_shell_tools | default(false) | bool
+
+- name: Inspect the Antigen ownership marker
+  ansible.builtin.stat:
+    path: "{{ laptop_antigen_home }}/.dotfiles-managed"
+  register: laptop_antigen_marker_stat
+  when: laptop_manage_shell_tools | default(false) | bool
+
+- name: Preserve an existing unmarked Antigen cache
+  ansible.builtin.assert:
+    that:
+      - not laptop_antigen_home_stat.stat.exists or laptop_antigen_marker_stat.stat.exists
+    fail_msg: >-
+      {{ laptop_antigen_home }} already exists without the dotfiles marker;
+      preserving it. Move or review it before enabling managed shell bundles.
+  when: laptop_manage_shell_tools | default(false) | bool
+
+- name: Create the isolated managed Antigen bundle home
+  ansible.builtin.file:
+    path: "{{ laptop_antigen_home }}"
+    state: directory
+    mode: '0755'
+  when: laptop_manage_shell_tools | default(false) | bool
+
+- name: Create parents for the declared Antigen bundles
+  ansible.builtin.file:
+    path: "{{ laptop_antigen_home }}/bundles/{{ item.name.split('/')[0] }}"
+    state: directory
+    mode: '0755'
+  loop: "{{ laptop_antigen_bundles.bundles }}"
+  when: laptop_manage_shell_tools | default(false) | bool
+
+- name: Check out each declared Antigen bundle at its reviewed commit
+  ansible.builtin.git:
+    repo: "{{ item.url }}"
+    dest: "{{ laptop_antigen_home }}/bundles/{{ item.name }}"
+    version: "{{ item.revision }}"
+    update: true
+    force: false
+  loop: "{{ laptop_antigen_bundles.bundles }}"
+  when:
+    - laptop_manage_shell_tools | default(false) | bool
+    - not ansible_check_mode
+
+- name: Mark the Antigen cache as owned by dotfiles
+  ansible.builtin.copy:
+    dest: "{{ laptop_antigen_home }}/.dotfiles-managed"
+    content: >-
+      Managed by dotfiles. Manifest SHA256:
+      {{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/antigen-bundles.json') | hash('sha256') }}
+    mode: '0644'
+  when:
+    - laptop_manage_shell_tools | default(false) | bool
+    - not ansible_check_mode
+
+- name: Preview pinned Antigen bundles without requiring Git on a fresh host
+  ansible.builtin.debug:
+    msg: >-
+      Apply will check out the {{ laptop_antigen_bundles.bundles | length }}
+      reviewed Antigen bundle commits after installing the base Git package.
+  when:
+    - laptop_manage_shell_tools | default(false) | bool
+    - ansible_check_mode
+
+- name: Report the selected zsh and Kubernetes shell tooling
+  ansible.builtin.debug:
+    msg: >-
+      Managed Antigen bundles are pinned by config/antigen-bundles.json;
+      zsh-autosuggestions, zsh-syntax-highlighting, fzf, fasd, and kubectx/kubens
+      are installed through the selected Ubuntu package groups.
+  when: laptop_manage_shell_tools | default(false) | bool
