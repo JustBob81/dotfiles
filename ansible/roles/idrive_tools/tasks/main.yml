@@ -121,9 +121,15 @@
 - name: Require the declared IDrive Debian package identity
   ansible.builtin.assert:
     that:
-      - laptop_idrive_package_identity.stdout_lines[0] == 'Package: ' ~ laptop_application_packages.idrive.package_name
-      - laptop_idrive_package_identity.stdout_lines[1] == 'Version: ' ~ laptop_application_packages.idrive.version
-      - laptop_idrive_package_identity.stdout_lines[2] == 'Architecture: ' ~ laptop_application_packages.idrive.architecture
+      - >-
+        laptop_idrive_package_identity.stdout_lines[0] ==
+        ('Package: ' ~ laptop_application_packages.idrive.package_name)
+      - >-
+        laptop_idrive_package_identity.stdout_lines[1] ==
+        ('Version: ' ~ laptop_application_packages.idrive.version)
+      - >-
+        laptop_idrive_package_identity.stdout_lines[2] ==
+        ('Architecture: ' ~ laptop_application_packages.idrive.architecture)
     fail_msg: The checksum-pinned IDrive artifact metadata does not match the declaration.
   when:
     - not ansible_check_mode
