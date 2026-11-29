@@ -14,6 +14,33 @@ base package group. Reviewed vendor sources are configured only when their
 corresponding applications are explicitly selected. The profile does not edit
 the Canonical partner source, and system package installation remains opt-in.
 
+Use the Minimal profile for the base OS and shell, and Full Recreation for the
+selected desktop, developer, backup, and user-tool setup:
+
+```sh
+./ansible/run-resolute --check --profile minimal
+./ansible/run-resolute --apply --profile minimal
+
+./ansible/run-resolute --check --profile full-recreation
+./ansible/run-resolute --apply --profile full-recreation
+```
+
+Full Recreation includes all five supported shared Python project tools
+(Hatch, PDM, Poetry, Pipenv, and pip-tools), plus the declared Node, Ruby, and R
+tool bootstraps. It also provisions the selected applications, Caffeine GNOME
+extension, Foot, modern CLI tools, and Wayland clipboard piping. Google Cloud,
+MongoDB, and Albert remain explicit choices. The existing individual flags
+remain available and can be combined with a profile. `just resolute-full-check`
+and `just resolute-full` are shortcuts when the optional `just` package is
+installed. The profile also installs ShellCheck, shfmt, ansible-lint, and
+pre-commit; CI runs actionlint against workflow files. To enable local hooks,
+run `pre-commit install` after provisioning. Hooks only run on future commits;
+the setup does not change `.git/hooks` automatically.
+
+`pbpaste` prints the current Wayland clipboard and `pbcopy` copies standard
+input into it. They do not retain clipboard history and need the logged-in
+graphical session.
+
 Create its isolated maintained controller and explicitly run that playbook:
 
 ```sh

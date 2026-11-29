@@ -34,13 +34,15 @@ Resolute profile does not upgrade Focal in place.
    after configuring GitHub access if Emacs provisioning is wanted.
 3. Review and run `./install` for user links. Install Hatch and direnv, run
    `./ansible/bootstrap-resolute`, then allow `.envrc` with `direnv allow`.
-4. Run `./ansible/run-resolute --syntax-check`, then
-   `./ansible/run-resolute --check --install-apps`. Review the output before
-   applying. `./ansible/run-resolute --apply --install-apps` installs selected
-   applications and packages and may prompt for sudo. Repeat apply and confirm
-   zero changes. Additional app groups, MongoDB, Google Cloud, Emacs, IDrive,
-   and optional app choices each use separate flags; see
-   [`ansible/README.md`](ansible/README.md).
+4. Run `./ansible/run-resolute --syntax-check`, then preview the selected
+   profile. `./ansible/run-resolute --check --profile full-recreation` is the
+   full laptop recreation path; `--profile minimal` installs the core and shell.
+   Review the proposed changes before applying. Full Recreation may prompt for
+   sudo and installs the declared apps, runtimes, Emacs/IDrive support, and
+   optional CLI/desktop conveniences. MongoDB, Google Cloud, and Albert remain
+   separate choices. Repeat apply and confirm zero changes; verify
+   Wayland-specific Caffeine and clipboard behavior in the desktop session.
+   See [`ansible/README.md`](ansible/README.md) for details.
 5. Complete browser, Codex, IDrive, and other account sign-ins manually. Restore
    data from verified backups only after checking the destination and available
    space.
@@ -55,7 +57,7 @@ commands; they do not prove hardware support or a complete personal-data restore
 | Focal baseline | Existing laptop; original test revision was not captured | `./ansible/run --syntax-check`, `./ansible/run --check`, repeat `./ansible/run --apply` passed; package application is separately opt-in | Run the commands above on the laptop; prior Ansible output was not retained |
 | Resolute Server baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (dirty snapshot SHA256 `1df86946d6638ba71f36f1ee7ef41ead953a8e451c2e255958cf1bf410a67fd6`) | `./ansible/vm-resolute/run`: fresh 26.04.1 cloud VM syntax, check, package apply, repeat `changed=0` passed | `~/.emacs.d/var/vm-resolute-20261117-045406` on the test host |
 | Resolute Desktop baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (initial snapshot SHA256 `0fdf394e823bb40e4714f4d28e3e24700b417c8f150fdbde31128a19e12f75f8`) | `./ansible/vm-desktop-resolute/run`, manual Ubuntu install, then `provision-from-seed.sh`: profile setup, repeat `changed=0`, restart/login/shutdown passed | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` on the test host |
-| Resolute optional apps | Dotfiles `6fb441284942cdfd153eab4d5e17fccb7886b0d1`, snapshot SHA256 `877e9b40f5a19334d1cd079f0de47032f62ed7adb45505c3c86393fddcb249bb`, 2026-11-28 | `./ansible/run-resolute --check/--apply` with selected app flags: apps were checked individually; full clean-VM replay of the entire `--install-apps` bundle remains outstanding before PR readiness | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` plus local screenshots |
+| Resolute Full Recreation profile | Current working tree; 2026-11-28 | Runner shell syntax and Ansible playbook syntax passed. The expanded profile, optional package groups, Caffeine extension, clipboard wrappers, and all-app first/repeat applies still require a clean Desktop VM replay. | Current uncommitted dotfiles changes; no VM evidence yet |
 | Emacs/Codex and LastPass | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 | Emacs startup/shutdown, three ERT tests, authenticated ACP and interactive Agent Shell passed; LastPass policy and extension were confirmed by the user | Same Desktop VM evidence directory; exact regression commands are in [`docs/emacs-tools.md`](docs/emacs-tools.md); sign-in is manual |
 | XPS 13 9380 hardware | Physical laptop | Live-boot validation is still pending; no compatibility claim is made | Record Wi-Fi, suspend, graphics, audio, webcam, fingerprint, dock, display, battery, and firmware results after live boot |
 

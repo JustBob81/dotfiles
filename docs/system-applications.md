@@ -17,7 +17,10 @@ repositories. Package installation remains opt-in.
 | Remote desktop | Ubuntu `remmina` package with the RDP, VNC, and secret plugins | Included by `--install-apps` from Ubuntu's Resolute archive. Remmina connection profiles and saved credentials are user data; this setup does not create, transfer, or commit them. The secret plugin uses the system secret service. |
 | E-book library manager | Calibre 9.19.0 from the official versioned Linux archive | Included by `--install-additional-apps` in a versioned user-owned directory. The detached GPG signature is checked against a pinned full publisher fingerprint. Updates require reviewing and pinning a new release. The library, settings, and device data are not migrated or committed; prior managed binaries are kept during updates. |
 | Containers | Ubuntu `docker.io` and `docker-compose-v2` | Uses Ubuntu packages, avoiding a Docker vendor source. Docker starts its daemon; Docker data and access policy remain separate. |
-| Keep-awake utility | Ubuntu `caffeine` package (2.9.14-1 in Resolute) | Included by `--install-apps`. Its fullscreen detection depends on X11-related libraries; verify its indicator and behavior in the GNOME Wayland VM. If that is limited, the Caffeine GNOME Shell extension has an active build for GNOME 50. |
+| Keep-awake utility | Caffeine GNOME Shell extension 61 from GNOME Extensions | Included by `--install-apps` and Full Recreation. Version 61 declares GNOME Shell 50 compatibility. It is installed for the user and enabled in the current GNOME session; verify its Quick Settings toggle and suspend inhibition in the Wayland VM. The archive is version-pinned and its metadata is checked by GNOME Shell, but the GNOME Extensions download is not independently checksum-pinned. |
+| Lightweight terminal | Foot from Ubuntu's Resolute archive | Optional through `--install-foot`; GNOME Terminal remains available and the default terminal. Foot is Wayland-native and lightweight; it does not provide a multiplexer. Full Recreation includes it as an additional terminal. |
+| CLI convenience | Ubuntu `ripgrep`, `fd-find`, `jq`, `zoxide`, `eza`, and `bat` packages | Optional through `--install-cli-enhancements`; Full Recreation includes them. `fzf` and `fasd` remain in the base shell group and are not duplicated. Ubuntu exposes `fd-find` as `fdfind` and `bat` as `batcat`. |
+| Clipboard piping | Ubuntu `wl-clipboard` plus user-local `pbcopy` and `pbpaste` wrappers | Optional through `--install-clipboard-tools`; Full Recreation includes it. The wrappers use the current Wayland clipboard and retain no history. They require an active graphical session. |
 | Desktop appearance | GNOME system dark preference and Ubuntu `Yaru-dark` GTK theme | Included by `--install-apps` for the logged-in user. `config/gnome/appearance.json` declares `color-scheme=prefer-dark` and `gtk-theme=Yaru-dark`; the helper reports planned changes in check mode and applies them without `sudo`. GTK/libadwaita apps that follow the system appearance use dark mode. Applications with their own appearance controls may need separate settings. |
 | Kubernetes client | `kubectl` from the official Kubernetes Snap | Snap follows its stable channel and updates automatically. Match its minor version to each cluster's supported version skew. `~/.kube` configuration and credentials are not managed. |
 | Local Kubernetes | Minikube 1.39.0 upstream Linux binary, pinned by SHA256 | Included by `--install-apps`. Only the CLI is installed; no cluster or container images are created. Start a cluster explicitly with `minikube start --driver=docker`. The Docker driver avoids nested virtualization, but Docker access must be available to the user. Minikube's current guidance lists 2 CPUs, 2 GiB memory, and 20 GiB free disk as baseline requirements. |
@@ -44,6 +47,23 @@ MongoDB and Google Cloud remain separate opt-ins:
 ./ansible/run-resolute --check --install-google-cloud
 ./ansible/run-resolute --apply --install-google-cloud
 ```
+
+The two supported setup profiles are:
+
+```sh
+./ansible/run-resolute --check --profile minimal
+./ansible/run-resolute --check --profile full-recreation
+./ansible/run-resolute --apply --profile full-recreation
+```
+
+`minimal` provisions the base package and shell setup. `full-recreation` adds
+the selected desktop and additional applications, Emacs/IDrive support, Foot,
+the CLI convenience set, Wayland clipboard piping, and the shared Python,
+Node, Ruby, and R tool bootstraps, plus the local validation tools. It does not install the alternate Albert
+launcher, MongoDB, or Google Cloud by default; those remain explicit choices.
+Existing individual flags remain available and can be combined with either
+profile. Google Cloud credentials, database contents, IDrive sign-in and backup
+selection, application sign-ins, and personal application data remain manual.
 
 These operations can download packages and start local services. They do not
 upgrade Ubuntu, migrate Focal databases, restore database contents, configure

@@ -35,7 +35,6 @@
         - cabal-install
         - haskell-stack
       desktop:
-        - caffeine
         - flatpak
         - pandoc
         - latexmk
@@ -66,10 +65,29 @@
         - xz-utils
       mongodb:
         - mongodb-org
+      cli_enhancements:
+        - bat
+        - eza
+        - fd-find
+        - jq
+        - ripgrep
+        - zoxide
+      foot_terminal:
+        - foot
+      clipboard_tools:
+        - wl-clipboard
+      task_runner:
+        - just
+      validation_tools:
+        - ansible-lint
+        - pre-commit
+        - shellcheck
+        - shfmt
     laptop_enabled_package_groups: [base]
     laptop_manage_packages: false
     laptop_application_repositories: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/application-repositories-resolute.json') | from_json }}"
     laptop_application_packages: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/application-packages-resolute.json') | from_json }}"
+    laptop_caffeine_extension: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/caffeine-extension.json') | from_json }}"
     laptop_manage_bruno: false
     laptop_manage_ulauncher: false
     laptop_manage_albert: false
@@ -83,6 +101,8 @@
     laptop_manage_gnome_appearance: false
     laptop_manage_zoom: false
     laptop_manage_idrive: false
+    laptop_manage_clipboard_tools: false
+    laptop_manage_caffeine_extension: false
     laptop_manage_minikube: false
     laptop_manage_emacs: false
     laptop_calibre_install_root: "{{ ansible_facts['env']['HOME'] }}/.local/opt/calibre"
@@ -137,6 +157,8 @@
       tags: [packages]
     - role: shell_tools
       tags: [shell_tools]
+    - role: desktop_tools
+      tags: [desktop_tools]
     - role: user_shell
       tags: [user_shell]
     - role: application_tools
