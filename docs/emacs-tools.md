@@ -198,7 +198,7 @@ authenticated ACP, and interactive Agent Shell successfully. The VM found an und
 The Emacs session reports startup/shutdown and all three ERT tests passed.
 Review confirmed all four warnings remain in agent-shell 20261113.1059; it remains
 unpatched. These checks do not replace a clean provisioning replay. See [VM findings](vm-test-20261116.md) for
-the Snap Store workaround and remaining recovery gates. The current
-Ansible OS guard remains Focal-specific; review a supported Ubuntu profile before
-using it on a newer laptop. Back up and restore Custom settings, histories, sessions,
+the Snap Store workaround and remaining recovery gates. The `ansible/run` entry
+point remains Focal-specific; the separate `ansible/run-resolute` profile
+targets Ubuntu 26.04. Back up and restore Custom settings, histories, sessions,
 data and credentials separately. They are not configuration sources to commit.

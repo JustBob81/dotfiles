@@ -125,9 +125,10 @@ qemu-img create -f qcow2 -F qcow2 -b "$base/$image_name" "$base/guest.qcow2" 20G
 genisoimage -quiet -output "$base/seed.iso" -volid cidata -joliet -rock user-data meta-data
 date -u > run-started
 
-ssh_args=(-i "$base/id_ed25519" -p "$port" -o IdentitiesOnly=yes -o ForwardAgent=no \
-    -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new \
+ssh_args=(-i "$base/id_ed25519" -p "$port" -o "IdentitiesOnly=yes" -o "ForwardAgent=no" \
+    -o "BatchMode=yes" -o "ConnectTimeout=5" -o "StrictHostKeyChecking=accept-new" \
     -o "UserKnownHostsFile=$base/known_hosts")
+# shellcheck disable=SC2029
 ssh_guest() { ssh "${ssh_args[@]}" vmtest@127.0.0.1 "$@"; }
 cleanup() {
     rc=$?
@@ -137,7 +138,9 @@ cleanup() {
         ssh_guest 'sudo poweroff' >/dev/null 2>&1 || true
         for ((i=0; i<45; i++)); do
             pid=$(cat "$base/qemu.pid" 2>/dev/null || true)
-            [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null || break
+            if [[ -z "$pid" ]] || ! kill -0 "$pid" 2>/dev/null; then
+                break
+            fi
             sleep 1
         done
         pid=$(cat "$base/qemu.pid" 2>/dev/null || true)

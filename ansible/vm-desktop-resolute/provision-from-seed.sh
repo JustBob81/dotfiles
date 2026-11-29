@@ -9,7 +9,9 @@ trap 'printf "%s\n" "$?" > "$results/exit-status"' EXIT
 
 phase 'Verify installed Ubuntu Resolute Desktop and source media'
 cat /etc/os-release
-test "$(. /etc/os-release; printf '%s' "${VERSION_CODENAME:-}")" = resolute
+# shellcheck source=/etc/os-release
+. /etc/os-release
+test "${VERSION_CODENAME:-}" = resolute
 (cd "$seed_dir" && sha256sum --check dotfiles-snapshot.sha256)
 tar -xzf "$seed_dir/dotfiles-snapshot.tar.gz" -C "$HOME/.dotfiles"
 cd "$HOME/.dotfiles"

@@ -13,7 +13,8 @@ if ! command -v hatch >/dev/null; then
     exit 1
 fi
 shared_python=$("$root/bootstrap-tools" --python-path)
-export PATH="$(dirname "$shared_python"):$PATH"
+PATH="$(dirname "$shared_python"):$PATH"
+export PATH
 export HATCH_ENV=resolute
 export HATCH_ENV_TYPE_VIRTUAL_PATH="$root/.hatch-resolute"
 hatch env create resolute

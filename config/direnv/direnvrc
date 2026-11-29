@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 use_fnm() {
   watch_file .nvmrc
   local fnm_path="$HOME/.local/bin/fnm"
@@ -96,12 +97,17 @@ layout_pipenv() {
 
 layout_poetry() {
   if [[ ! -f pyproject.toml ]]; then
+    # shellcheck disable=SC2016
     log_error 'No pyproject.toml found.  Use `poetry new` or `poetry init` to create one first.'
     exit 2
   fi
 
-  local VENV=$(dirname $(poetry run which python))
-  export VIRTUAL_ENV=$(echo "$VENV" | rev | cut -d'/' -f2- | rev)
+  local python_path
+  python_path=$(poetry run which python) || return
+  local VENV
+  VENV=$(dirname "$python_path")
+  VIRTUAL_ENV="$(dirname "$VENV")"
+  export VIRTUAL_ENV
   export POETRY_ACTIVE=1
   PATH_add "$VENV"
 }

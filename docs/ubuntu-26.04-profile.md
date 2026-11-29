@@ -32,9 +32,9 @@ An initial separate profile entry point and repository policy now exist:
 `config/apt-repositories-resolute.json`. It manages only Ubuntu's own sources and
 a small package baseline; package installation is opt-in. The MongoDB source is
 declared separately and remains opt-in; Canonical partner entries are left untouched. The normal
-Focal entry point remains the default. This profile passed a clean Ubuntu 26.04.1
-Server cloud-image replay on November 17, 2026. Laptop hardware and the Desktop
-installer have not been validated.
+Focal entry point remains the default. The profile passed a clean Ubuntu 26.04.1
+Server replay and an interactive Desktop install; physical laptop hardware is a
+separate pending check.
 
 The clean VM runner is `ansible/vm-resolute/run`. It verifies signed Ubuntu cloud
 image checksums, bootstraps Ansible Core 2.21.6 in `.hatch-resolute`, then runs
@@ -63,6 +63,22 @@ disc for another provisioning pass without reinstalling the guest OS. An opt-in
 Firefox policy installed the removable LastPass extension in the guest. Firefox
 reported `ExtensionSettings` for `support@lastpass.com`, and the user confirmed
 the enabled extension opened and worked.
+
+## Validation status
+
+| Scope | Profile / date | Checks and result | Evidence |
+|---|---|---|---|
+| Server baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, snapshot SHA256 `1df86946d6638ba71f36f1ee7ef41ead953a8e451c2e255958cf1bf410a67fd6`, 2026-11-17 | Fresh 26.04.1 cloud image: syntax, check, package apply, repeat `changed=0 failed=0` passed | `~/.emacs.d/var/vm-resolute-20261117-045406` on test host |
+| Desktop baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, initial snapshot SHA256 `0fdf394e823bb40e4714f4d28e3e24700b417c8f150fdbde31128a19e12f75f8`, 2026-11-17 | Interactive 26.04.1 install, profile setup, repeat apply, restart/login/shutdown passed | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` on test host |
+| Optional app bundle | Dotfiles `6fb441284942cdfd153eab4d5e17fccb7886b0d1`, snapshot SHA256 `877e9b40f5a19334d1cd079f0de47032f62ed7adb45505c3c86393fddcb249bb`, 2026-11-28 | Selected applications were individually provisioned and checked; full clean-VM replay of the entire `--install-apps` bundle remains outstanding | Same guest directory plus local screenshots |
+| Emacs/Codex and LastPass | Desktop guest, 2026-11-17 | Startup/shutdown, three ERT tests, authenticated ACP, interactive Agent Shell, LastPass policy, and user-confirmed extension operation passed | Same guest evidence directory; sign-in is manual |
+| XPS 13 9380 hardware | Physical laptop | Live boot pending; no hardware compatibility claim | Record device and power checks when live media is available |
+
+The source checkout at that commit was dirty; the snapshot SHA256 identifies the
+exact archive passed to each guest. The VM evidence paths are local and not
+committed. Reproduce baseline checks with the runners above and a new evidence
+directory/disk. Incremental app checks do not satisfy the clean-VM app-bundle
+gate.
 
 ## Controller and host Python
 

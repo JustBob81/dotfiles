@@ -1,0 +1,44 @@
+name: Configuration checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  offline-validation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes direnv gnupg lsb-release shellcheck
+          python -m pip install --upgrade hatch
+      - name: Create both project-local Ansible controllers
+        run: |
+          hatch env create
+          hatch env create resolute
+      - name: Run offline unit and integration tests
+        run: hatch run test
+      - name: Check playbook syntax
+        run: |
+          ./ansible/run --syntax-check
+          ./ansible/run-resolute --syntax-check
+      - name: Check shell syntax and ShellCheck
+        run: |
+          mapfile -t scripts < <(
+            printf '%s\n' install add_repositories.sh non_package-install.sh .envrc \
+              config/direnv/direnvrc tooling/disable-rvm-shell.sh
+            find ansible -type f \( -name '*.sh' -o -name run -o -name run-resolute \
+              -o -name bootstrap -o -name bootstrap-resolute -o -name start-installed \
+              -o -name refresh-seed -o -name stop \) -print
+          )
+          bash -n "${scripts[@]}"
+          shellcheck -x "${scripts[@]}"

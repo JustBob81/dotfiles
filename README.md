@@ -1,0 +1,78 @@
+# Laptop recovery and configuration
+
+This repository is the declarative source for user links, selected applications,
+and laptop tooling. Choose the profile that matches the machine: the normal
+`ansible/run` path maintains the existing Ubuntu 20.04 Focal installation;
+`ansible/run-resolute` targets a fresh Ubuntu 26.04 Resolute installation. The
+Resolute profile does not upgrade Focal in place.
+
+## Existing Focal laptop
+
+1. Clone this repository into `~/.dotfiles`; use your GitHub SSH access if the
+   repository is private or requires authenticated access.
+2. Review `install.conf.yaml`, then run `./install` to create user links. Read
+   Dotbot's output and stop on conflicts; inspect existing files and backups
+   before resolving them rather than forcing links over user content.
+3. Install Hatch, direnv, and the shared Python runtime as described in
+   [`ansible/README.md`](ansible/README.md), then run `./ansible/bootstrap` and
+   allow the reviewed `.envrc` with `direnv allow`.
+4. Run `./ansible/run --syntax-check`, `./ansible/run --check`, and review the
+   proposed changes. `--apply` can change system packages and sources; it uses
+   sudo when a task needs privilege. Run apply twice and inspect the second
+   recap for convergence.
+5. Opt into application or tool groups with the flags documented in the
+   Ansible guide. Sign-ins, MFA, backup selection, and recovery credentials are
+   interactive and are never stored in Git.
+
+## Fresh Resolute laptop
+
+1. Back up and verify personal files and credentials before installing the OS.
+   Follow [`docs/recovery-plan.md`](docs/recovery-plan.md) and
+   [`docs/credential-recovery.md`](docs/credential-recovery.md).
+2. Install Ubuntu 26.04, connect to the network, and ensure the account can use
+   sudo. Clone `~/.dotfiles`; clone the private `~/.emacs.d` repository only
+   after configuring GitHub access if Emacs provisioning is wanted.
+3. Review and run `./install` for user links. Install Hatch and direnv, run
+   `./ansible/bootstrap-resolute`, then allow `.envrc` with `direnv allow`.
+4. Run `./ansible/run-resolute --syntax-check`, then
+   `./ansible/run-resolute --check --install-apps`. Review the output before
+   applying. `./ansible/run-resolute --apply --install-apps` installs selected
+   applications and packages and may prompt for sudo. Repeat apply and confirm
+   zero changes. Additional app groups, MongoDB, Google Cloud, Emacs, IDrive,
+   and optional app choices each use separate flags; see
+   [`ansible/README.md`](ansible/README.md).
+5. Complete browser, Codex, IDrive, and other account sign-ins manually. Restore
+   data from verified backups only after checking the destination and available
+   space.
+
+## Validation status
+
+Results below refer to the noted profile/revision and are scoped to those
+commands; they do not prove hardware support or a complete personal-data restore.
+
+| Area | Revision / environment | Checks and result | Evidence |
+|---|---|---|---|
+| Focal baseline | Existing laptop; original test revision was not captured | `./ansible/run --syntax-check`, `./ansible/run --check`, repeat `./ansible/run --apply` passed; package application is separately opt-in | Run the commands above on the laptop; prior Ansible output was not retained |
+| Resolute Server baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (dirty snapshot SHA256 `1df86946d6638ba71f36f1ee7ef41ead953a8e451c2e255958cf1bf410a67fd6`) | `./ansible/vm-resolute/run`: fresh 26.04.1 cloud VM syntax, check, package apply, repeat `changed=0` passed | `~/.emacs.d/var/vm-resolute-20261117-045406` on the test host |
+| Resolute Desktop baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (initial snapshot SHA256 `0fdf394e823bb40e4714f4d28e3e24700b417c8f150fdbde31128a19e12f75f8`) | `./ansible/vm-desktop-resolute/run`, manual Ubuntu install, then `provision-from-seed.sh`: profile setup, repeat `changed=0`, restart/login/shutdown passed | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` on the test host |
+| Resolute optional apps | Dotfiles `6fb441284942cdfd153eab4d5e17fccb7886b0d1`, snapshot SHA256 `877e9b40f5a19334d1cd079f0de47032f62ed7adb45505c3c86393fddcb249bb`, 2026-11-28 | `./ansible/run-resolute --check/--apply` with selected app flags: apps were checked individually; full clean-VM replay of the entire `--install-apps` bundle remains outstanding before PR readiness | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` plus local screenshots |
+| Emacs/Codex and LastPass | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 | Emacs startup/shutdown, three ERT tests, authenticated ACP and interactive Agent Shell passed; LastPass policy and extension were confirmed by the user | Same Desktop VM evidence directory; exact regression commands are in [`docs/emacs-tools.md`](docs/emacs-tools.md); sign-in is manual |
+| XPS 13 9380 hardware | Physical laptop | Live-boot validation is still pending; no compatibility claim is made | Record Wi-Fi, suspend, graphics, audio, webcam, fingerprint, dock, display, battery, and firmware results after live boot |
+
+The VM revisions and detailed acceptance scope are recorded in
+[`docs/ubuntu-26.04-profile.md`](docs/ubuntu-26.04-profile.md). VM evidence
+contains local paths and may include machine-specific output; it is not tracked.
+
+## When a run stops partway through
+
+Ansible stops at the first failed task. Read the failed task and the recap before
+retrying. Do not rerun a fresh-disk VM runner against an existing disk. For a
+failed runtime install, keep the existing launcher and inspect its target and
+the timestamped backups under `~/.local/share/laptop-tools/backups`. For APT
+source/key failures, inspect `/etc/apt/sources.list.d/` and the matching
+`config/*repositories*.json` policy; restore or repair only the source named by
+the failed task. Snap store timeouts are transient network failures: retry on a
+working connection, or use the documented verified offline Snap transfer path.
+For Dotbot conflicts, inspect the conflicting path and the backup noted by
+Dotbot; do not overwrite user content automatically. See
+[`docs/recovery-plan.md`](docs/recovery-plan.md) for data and rollback steps.

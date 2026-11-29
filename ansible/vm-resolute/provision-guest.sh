@@ -8,7 +8,9 @@ trap 'printf "%s\n" "$?" > "$HOME/vm-results/exit-status"' EXIT
 phase 'Verify fresh Ubuntu Resolute cloud image'
 date -u
 cat /etc/os-release
-test "$(. /etc/os-release; printf '%s' "${VERSION_CODENAME:-}")" = resolute
+# shellcheck source=/etc/os-release
+. /etc/os-release
+test "${VERSION_CODENAME:-}" = resolute
 python3 -c 'import sys; assert sys.version_info >= (3, 9), sys.version'
 (cd /tmp && sha256sum --check dotfiles-snapshot.sha256)
 tar -xzf /tmp/dotfiles-snapshot.tar.gz -C "$HOME/.dotfiles"

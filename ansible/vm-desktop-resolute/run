@@ -130,6 +130,7 @@ qemu-system-x86_64 -name dotfiles-resolute-desktop-install -enable-kvm -cpu host
 
 printf '\nUbuntu Desktop installer launched. Choose Try or Install, then install to the VM disk only.\n'
 printf 'After the first reboot, log in and run the script on the DOTFILES volume:\n'
+# shellcheck disable=SC2016
 printf '  bash /media/$USER/DOTFILES/provision-from-seed.sh\n'
 printf 'The guest disk is 40 GiB; the installer cannot access the host disk.\n'
 printf 'Evidence and QEMU controls: %s\n' "$base"

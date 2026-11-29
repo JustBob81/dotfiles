@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Remove effects of Ubuntu's /etc/profile.d/rvm.sh in interactive shells.
 unset -f rvm 2>/dev/null || true
 
