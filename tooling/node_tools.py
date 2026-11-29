@@ -45,6 +45,9 @@ def load_policy(path):
         path_value = PurePosixPath(value)
         if path_value.is_absolute() or '..' in path_value.parts:
             raise ValueError('Managed paths must remain inside the user data directories')
+    runtime_path = PurePosixPath(pnpm['runtime_relative_path'])
+    if runtime_path.is_absolute() or '..' in runtime_path.parts:
+        raise ValueError('Managed pnpm runtime path must remain inside the user data directory')
     for group in policy['global_package_groups']:
         if not group:
             raise ValueError('Global package groups must not be empty')
@@ -75,11 +78,15 @@ class NodeTools:
         self.home = Path.home() if home is None else Path(home)
         self.data = Path(os.environ.get('XDG_DATA_HOME', str(self.home / '.local/share'))) if data is None else Path(data)
         self.fnm_dir = self.data / policy['node']['data_relative_path']
-        self.fnm_runtime = self.data / policy['fnm']['data_relative_path']
+        # Keep immutable, versioned runtimes so a failed upgrade never removes
+        # the executable behind the currently published command.
+        self.fnm_runtime = self.data / policy['fnm']['data_relative_path'] / ('v' + policy['fnm']['version'])
         self.fnm_binary = self.fnm_runtime / 'fnm'
         self.fnm_link = self.home / policy['fnm']['bin_relative_path']
         self.pnpm_home = self.data / policy['pnpm']['data_relative_path']
         self.pnpm_binary = self.pnpm_home / 'bin/pnpm'
+        self.pnpm_runtime = (self.data / policy['pnpm']['runtime_relative_path'] /
+                             policy['pnpm']['version'])
         self.backups = self.data / 'laptop-tools/backups'
 
     def fnm_env(self):
@@ -116,10 +123,18 @@ class NodeTools:
         return [package for group in self.policy['global_package_groups'] for package in group]
 
     def package_group_is_installed(self, group, inventory):
-        return all(inventory.get(package['name']) == package['version'] and
-                       all((self.pnpm_home / 'bin' / name).exists() or
-                           (self.pnpm_home / 'bin' / name).is_symlink()
-                       for name in package['commands']) for package in group)
+        for package in group:
+            if inventory.get(package['name']) != package['version']:
+                return False
+            for name in package['commands']:
+                command_path = self.pnpm_home / 'bin' / name
+                try:
+                    target = command_path.resolve(strict=True)
+                except (FileNotFoundError, OSError, RuntimeError):
+                    return False
+                if not target.is_file() or not os.access(str(target), os.X_OK):
+                    return False
+        return True
 
     def package_spec(self, package):
         return package.get('spec', '{}@{}'.format(package['name'], package['version']))
@@ -142,6 +157,20 @@ class NodeTools:
         stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
         target = self.backups / '{}-{}'.format(path.name, stamp)
         os.replace(str(path), str(target))
+        return target
+
+    def backup_copy(self, path):
+        """Preserve a published executable without taking it out of service."""
+        path = Path(path)
+        if not path.exists() and not path.is_symlink():
+            return None
+        self.backups.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+        target = self.backups / '{}-{}'.format(path.name, stamp)
+        if path.is_symlink():
+            target.symlink_to(os.readlink(str(path)))
+        else:
+            shutil.copy2(str(path), str(target))
         return target
 
     def manager_is_published(self):
@@ -200,8 +229,6 @@ class NodeTools:
 
     def install_fnm(self):
         if self.fnm_version() != self.policy['fnm']['version']:
-            if self.fnm_runtime.exists():
-                self.backup(self.fnm_runtime)
             self.fnm_runtime.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(prefix='.fnm-stage-', dir=str(self.fnm_runtime.parent)) as stage_name:
                 stage = Path(stage_name)
@@ -230,15 +257,23 @@ class NodeTools:
                 candidate.chmod(0o755)
                 if self.fnm_version(candidate) != self.policy['fnm']['version']:
                     raise ValueError('Downloaded fnm version did not match the declaration')
-                staged_runtime = stage / 'runtime'
+                staged_runtime = stage / ('v' + self.policy['fnm']['version'])
                 staged_runtime.mkdir()
                 os.replace(str(candidate), str(staged_runtime / 'fnm'))
+                if self.fnm_runtime.exists():
+                    raise RuntimeError('Versioned fnm runtime path already exists; inspect it before replacing')
                 os.replace(str(staged_runtime), str(self.fnm_runtime))
         self.fnm_link.parent.mkdir(parents=True, exist_ok=True)
         if not self.manager_is_published():
-            if self.fnm_link.exists() or self.fnm_link.is_symlink():
-                self.backup(self.fnm_link)
-            self.fnm_link.symlink_to(self.fnm_binary)
+            temporary_link = self.fnm_link.with_name('.' + self.fnm_link.name + '.new-' + str(os.getpid()))
+            if self.fnm_link.is_symlink():
+                temporary_link.symlink_to(self.fnm_binary)
+                os.replace(str(temporary_link), str(self.fnm_link))
+            else:
+                if self.fnm_link.exists():
+                    self.backup(self.fnm_link)
+                temporary_link.symlink_to(self.fnm_binary)
+                os.replace(str(temporary_link), str(self.fnm_link))
 
     def download(self, url, target):
         request = urllib.request.Request(url, headers={'User-Agent': 'dotfiles-node-bootstrap'})
@@ -251,6 +286,15 @@ class NodeTools:
 
     def install_pnpm(self):
         if self.pnpm_version() == self.policy['pnpm']['version']:
+            return
+        if self.pnpm_runtime.exists():
+            staged = self.pnpm_runtime / 'bin/pnpm'
+            if not staged.is_file() or not os.access(str(staged), os.X_OK):
+                raise RuntimeError('Versioned pnpm runtime exists but is not executable; inspect it manually')
+            staged_version = command([staged, '--version'], check=False)
+            if staged_version.returncode or staged_version.stdout.strip() != self.policy['pnpm']['version']:
+                raise RuntimeError('Versioned pnpm runtime does not match the declaration; inspect it manually')
+            self.publish_pnpm(staged)
             return
         gpg = shutil.which('gpg')
         if not gpg:
@@ -284,18 +328,41 @@ class NodeTools:
                     break
             if not expected or hashlib.sha256(installer.read_bytes()).hexdigest() != expected:
                 raise RuntimeError('pnpm installer checksum verification failed')
-            self.pnpm_home.mkdir(parents=True, exist_ok=True)
-            if self.pnpm_binary.exists() or self.pnpm_binary.is_symlink():
-                self.backup(self.pnpm_binary)
-            env = {**os.environ, 'PNPM_HOME': str(self.pnpm_home),
+            staged_home = stage / 'pnpm-home'
+            env = {**os.environ, 'PNPM_HOME': str(staged_home),
                    'PNPM_VERSION': self.policy['pnpm']['version'], 'PNPM_NO_MODIFY_PATH': '1'}
             result = subprocess.run(['sh', str(installer)], env=env, text=True,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             if result.returncode:
                 detail = '\n'.join(part[-4000:] for part in (result.stderr, result.stdout) if part)
                 raise RuntimeError('pnpm installer failed:\n{}'.format(detail))
+            staged_binary = staged_home / 'bin/pnpm'
+            if not staged_binary.is_file() or not os.access(str(staged_binary), os.X_OK):
+                raise RuntimeError('Verified pnpm installer did not create an executable bin/pnpm')
+            staged_version = command([staged_binary, '--version'],
+                                     env={**os.environ, 'PNPM_HOME': str(staged_home)},
+                                     check=False)
+            if staged_version.returncode or staged_version.stdout.strip() != self.policy['pnpm']['version']:
+                raise RuntimeError('Staged pnpm version did not match the declaration')
+            if self.pnpm_runtime.exists():
+                raise RuntimeError('Versioned pnpm runtime already exists; inspect it before replacing')
+            self.pnpm_runtime.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(str(staged_home), str(self.pnpm_runtime))
+            self.publish_pnpm(self.pnpm_runtime / 'bin/pnpm')
         if self.pnpm_version() != self.policy['pnpm']['version']:
             raise RuntimeError('Installed pnpm version did not match the declaration')
+
+    def publish_pnpm(self, runtime_binary):
+        self.pnpm_home.mkdir(parents=True, exist_ok=True)
+        self.pnpm_binary.parent.mkdir(parents=True, exist_ok=True)
+        if self.pnpm_binary.is_dir() and not self.pnpm_binary.is_symlink():
+            raise RuntimeError('pnpm command path is a directory; refusing to replace it')
+        if self.pnpm_binary.is_symlink() and self.pnpm_binary.resolve() == Path(runtime_binary).resolve():
+            return
+        self.backup_copy(self.pnpm_binary)
+        temporary_link = self.pnpm_binary.with_name('.pnpm.new-' + str(os.getpid()))
+        temporary_link.symlink_to(runtime_binary)
+        os.replace(str(temporary_link), str(self.pnpm_binary))
 
     def install_global_packages(self):
         version = self.policy['node']['default']
@@ -316,7 +383,7 @@ class NodeTools:
                             managed_link = self.pnpm_home.resolve() in path.resolve().parents
                         except OSError:
                             managed_link = False
-                        if not path.is_symlink() or not managed_link:
+                        if not path.is_symlink() or not managed_link or not path.exists():
                             self.backup(path)
             specs = ','.join(self.package_spec(package) for package in group)
             approvals = sorted({name for package in group for name in package.get('allow_builds', [])})
@@ -337,7 +404,7 @@ class NodeTools:
         after = self.audit()
         if after['changes']:
             raise ValueError('Node tooling did not converge: ' + ', '.join(after['changes']))
-        return {'changed': before['changed'], 'applied': before['changes'], **after}
+        return {**after, 'changed': before['changed'], 'applied': before['changes']}
 
 
 def main():

@@ -4,9 +4,11 @@
 projects in `~/mywd`, pnpm, and the shared Node command-line tools. `bootstrap-node-tools`
 audits by default and provisions only when called with `--apply`. The fnm 1.39.0
 Linux archive is downloaded from the official GitHub release and checked against
-its published SHA-256 before installation. The binary is stored under the XDG
-data directory and exposed as `~/.local/bin/fnm`; conflicting commands are
-backed up before replacement.
+its published SHA-256 before installation. Each verified fnm version is stored
+in an immutable versioned directory under the XDG data directory. The
+`~/.local/bin/fnm` symlink is switched atomically only after the archive and
+binary version pass verification; failed downloads leave the old command
+usable. Conflicting non-symlink commands are backed up before replacement.
 
 The existing `.nvmrc` files select Node 14.18.3 and 16.13.2. fnm reads those
 files when entering a project. Outside a project with a version file, fnm uses
@@ -29,7 +31,11 @@ Its official installer and checksum are verified with pnpm's published OpenPGP
 signature and pinned release key before execution. The installer then verifies
 the requested pnpm release. Global CLIs are installed by exact top-level version
 into pnpm's isolated global package directories and their commands are exposed
-through `$PNPM_HOME/bin`. The set preserves the existing installed npm and Yarn
+through `$PNPM_HOME/bin`. pnpm itself is installed into a temporary directory,
+verified, then retained in a versioned runtime and atomically published at
+`$PNPM_HOME/bin/pnpm`; failed downloads or installer runs leave the prior
+command intact. Dangling managed command shims are backed up and recreated on
+apply. The set preserves the existing installed npm and Yarn
 global commands; `jsonlint` remains only in the old NVM default list because it
 was not installed in the audited environment.
 

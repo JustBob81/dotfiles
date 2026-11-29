@@ -19,7 +19,8 @@
     "signature_url": "https://get.pnpm.io/SHASUMS256.txt.sig",
     "key_url": "https://keys.openpgp.org/vks/v1/by-fingerprint/4D20AD76D7BE567214F3F8EE4EABAE7510A044FA",
     "key_fingerprint": "4D20AD76D7BE567214F3F8EE4EABAE7510A044FA",
-    "data_relative_path": "laptop-tools/pnpm-home"
+    "data_relative_path": "laptop-tools/pnpm-home",
+    "runtime_relative_path": "laptop-tools/pnpm-runtime"
   },
   "global_package_groups": [
     [{"name": "@eslint/create-config", "version": "0.1.2", "commands": ["create-config"]}],
