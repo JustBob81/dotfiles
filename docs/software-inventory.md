@@ -91,6 +91,32 @@ installer for the checksum-pinned official desktop Debian package. Account setup
 backup selection, client log validation, and restore checks remain. See
 [IDrive backup setup](idrive-backups.md).
 
+## Data-bearing service follow-up (2026-11-28)
+
+- Docker reported no containers and no named volumes. The `flatris` and `pipenv`
+  Compose definitions are present in `~/mywd`, but neither has a created or
+  running container. This accounts for Docker-managed state only; it does not
+  back up or classify those source directories.
+- PostgreSQL clusters `10/main` and `12/main` were started for read-only catalog
+  queries, then stopped. Each contained only the built-in `postgres` database
+  (excluding templates); their data directories were 39 MB and 40 MB. No
+  user-created PostgreSQL database was found to migrate.
+- `/var/lib/mongodb` measured 4 KB, and no MongoDB process was running. No
+  MongoDB data migration was identified. MongoDB remains in the Resolute
+  software profile because the user chose to keep the application.
+- Keep the Resolute database package installation; do not migrate the old
+  PostgreSQL clusters or MongoDB data based on the evidence above. Recheck if
+  the laptop is used for database work before the OS migration.
+- `~/mywd/waterRA` has no `.git` repository. It contains `Pipfile` and
+  `Pipfile.lock`, about 107,762 files, and occupies 7.8 GB, including large
+  irreplaceable-looking data files such as `tweets.sql` (2.1 GB) and
+  `newtweets2.json` (1.8 GB). On 2026-11-28, `Pipfile.lock` and `tweets.sql`
+  were restored from IDrive to a separate directory and their SHA-256 hashes
+  matched the originals. This validates those two files, not the full 7.8 GB
+  project or every backup-set selection. The `.venv` and `.mypy_cache` can be
+  recreated; preserve the source and research data in at least one verified
+  backup copy.
+
 ## Recommended completion order
 
 1. Confirm that WaterRA source, its Pipfile/lockfile, and the Python 3.9.25
