@@ -120,6 +120,10 @@ fi
 export PIPENV_VENV_IN_PROJECT=1
 export RIG_MODE=user
 
+if [ -t 0 ]; then
+  export GPG_TTY="$(tty)"
+fi
+
 unset NVM_DIR
 if [ -x "$HOME/.local/bin/fnm" ]; then
   export FNM_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/fnm"
@@ -136,4 +140,8 @@ if [ -x "$HOME/.local/bin/mise" ]; then
   eval "$("$HOME/.local/bin/mise" activate bash)"
 fi
 
-[ -f ~/.fzf.bash ] && source ~/.fzf.bash
+if [ -r "$HOME/.fzf.bash" ]; then
+  source "$HOME/.fzf.bash"
+elif [ -r /usr/share/doc/fzf/examples/key-bindings.bash ]; then
+  source /usr/share/doc/fzf/examples/key-bindings.bash
+fi
