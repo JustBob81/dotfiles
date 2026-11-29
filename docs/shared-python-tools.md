@@ -55,11 +55,12 @@ startup and fresh setup. The existing `~/.pyenv` checkout and its Python version
 are retained as an inert local recovery copy. All managed pipx apps now use the
 declared standalone Python. WaterRA is the only Python project selected for the
 fresh-laptop setup. Its Pipenv environment was migrated to Hatch-managed Python
-3.9.25 for old-work reproducibility; its former pyenv environment remains in
-the laptop-tools backup directory. The earlier `advent_code_2021` migration is
-historical only; that project and the other outdated Pipenv projects are
-excluded from the setup plan. Their source directories were archived and then
-deleted at the user's request.
+3.9.25; the Pipfile requires Python 3.9, and the original patch release was not
+recorded, so this does not claim exact interpreter reproduction. Its former
+pyenv environment remains in the laptop-tools backup directory. The earlier
+`advent_code_2021` migration is historical only; that project and the other
+outdated Pipenv projects are excluded from the setup plan. Their source
+directories were archived and then deleted at the user's request.
 
 `XDG_DATA_HOME`, when set, determines the data-directory prefix. Backups are
 stored under that prefix's `laptop-tools/backups`. A pre-existing pipx launcher
@@ -124,7 +125,9 @@ For WaterRA, `layout_pipenv` reads `python_version` from the Pipfile and sets
 Hatch selects the patch release within each declared Python minor line; the
 WaterRA Pipfile pins Python 3.9, not the interpreter patch version or archive
 hash. With the pinned Hatch release, the 3.9 distribution currently resolves to
-Python 3.9.25. Existing environments are left as they are. If a project
+Python 3.9.25. The original WaterRA patch release is unknown, so pinning 3.9.25
+now would create false precision rather than improve historical reproducibility.
+Existing environments are left as they are. If a project
 environment is missing, direnv reports that and
 does not install project dependencies on directory entry; create and sync it
 explicitly after reviewing the lockfile.

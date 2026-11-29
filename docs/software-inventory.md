@@ -38,7 +38,7 @@ No software was installed or removed during this inventory.
 | MongoDB | Focal MongoDB 5.0.34 and tools installed | Keep MongoDB. | Resolute opt-in installs MongoDB Community 9.0; the package installed successfully in the VM. Host Focal MongoDB 5.0 and its data remain separate. |
 | Haskell | GHC 8.8.1, cabal-install 2.4, Stack, and old `haskell-platform` | Keep Haskell. | Resolute declares GHC, Cabal, and Stack under `--install-apps`; the obsolete `haskell-platform` package is not part of that profile. |
 | RVM / Python pyenv | RVM package 1.29.12; pyenv executable and Python 3.9.2, 3.10.0, 3.10.4 remain installed | Exclude RVM and pyenv from the new setup; use Mise for Ruby and Hatch/project environments for Python | Replacement tooling is declared. Old-host cleanup is outside this migration inventory. |
-| Python projects | WaterRA is the only project selected to retain. Its Pipenv environment uses Hatch-managed Python 3.9.25 to reproduce the old work. | Retain WaterRA and its Python 3.9.25 runtime; do not automatically upgrade or provision environments for retired projects. | The outdated `advent_code_2020`, `advent_code_2021`, `cosmicpython`, `dagster`, `dagster_sandbox`, and `mytest` directories were archived and then deleted at the user's request. WaterRA source and its Pipfile/lockfile remain outside dotfiles and must be covered by a verified backup. |
+| Python projects | WaterRA is the only project selected to retain. Its Pipfile requires Python 3.9; the migrated environment currently uses Hatch-managed 3.9.25. The original patch release was not recorded. | Retain WaterRA under the Python 3.9 minor line and its Pipenv lockfile; do not claim an exact original patch version or provision environments for retired projects. | The outdated `advent_code_2020`, `advent_code_2021`, `cosmicpython`, `dagster`, `dagster_sandbox`, and `mytest` directories were archived and then deleted at the user's request. WaterRA source and its Pipfile/lockfile remain outside dotfiles and must be covered by a verified backup. |
 | Albert, Caffeine | APT Albert 0.17.6; Caffeine 2.9.4 | Keep both. Ulauncher is the default launcher; Albert remains an optional alternate. | Resolute `--install-apps` installs the pinned Ulauncher 6.0.0-beta35 build and configures GNOME Alt+Space to open it. Ulauncher v6 is pre-release. Albert can be selected with `--install-albert`, but its current OBS Ubuntu 26.04 endpoint returns 404, so provisioning fails closed without adding the source. Albert's settings and web searches remain in dotfiles for a future supported package. Its old X11-only window-switcher plugin is excluded. Caffeine is declared from Ubuntu's archive; its X11-based fullscreen detection needs a Wayland VM check. |
 | ClipGrab | APT ClipGrab 3.8.10 package built for Bionic | Retire ClipGrab; use Parabolic instead. | Resolute `--install-apps` provisions Parabolic from Flathub's stable branch in the user's Flatpak installation. Flatpak installs its GNOME runtime and media tooling; app updates use `flatpak update`, with no exact version lock. Downloads go to `~/Downloads`; settings stay in Flatpak's per-user data and are not imported from ClipGrab. Existing ClipGrab files and settings are preserved on the test VM and are not copied to a fresh laptop. |
 | GIMP, Spotify | GIMP Snap 3.2.8; Spotify Snap 1.2.95 | Keep both. | Resolute `--install-apps` installs GIMP and Spotify from their verified Snap publishers on `latest/stable`; Spotify sign-in remains manual. |
@@ -119,8 +119,10 @@ backup selection, client log validation, and restore checks remain. See
 
 ## Recommended completion order
 
-1. Confirm that WaterRA source, its Pipfile/lockfile, and the Python 3.9.25
-   runtime can be recovered from backup.
+1. The WaterRA Pipfile.lock and a 2 GB dataset file were restored from IDrive
+   and SHA-256 matched; the original Python patch release is unknown. Validate
+   a fresh WaterRA environment from the restored source using the declared
+   Python 3.9 line before treating the project as reproducible.
 2. Keep the Resolute VM package checks and convergence tests separate from the
    physical laptop live-boot/hardware gate. Do not upgrade the Focal host as
    part of this inventory work.
