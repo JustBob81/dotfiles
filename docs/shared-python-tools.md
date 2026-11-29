@@ -153,6 +153,16 @@ copied into dotfiles. A fresh restore needs those project files as well as this
 repository. The `advent_code_2021` build-constraint note above records its prior
 migration only; it is not part of fresh-machine provisioning.
 
+On 2026-11-28, WaterRA's restored `Pipfile`, `Pipfile.lock`, and `tweets.sql`
+were checked against the originals; the lockfile and 2 GB SQL file hashes
+matched. A separate venv built from the restored Pipfile and lockfile using the
+current Hatch-managed Python 3.9 distribution installed successfully, and
+`pip check` reported no broken requirements. The interpreter reported Python
+3.9.25, but the historical patch release is unknown. Pip 23.0.1 emitted a
+non-fatal `wrapt` legacy `setup.py install` deprecation warning; a future pip
+version may require using the PEP 517 build path. This check validates a clean
+dependency rebuild, not a complete restore of WaterRA's 7.8 GB tree.
+
 Existing incompatible Python directories, conflicting compatibility aliases, and
 incomplete pipx environments stop provisioning for inspection. Failed package
 downloads can leave an incomplete new tool environment, but launchers are not
@@ -169,5 +179,7 @@ are inventoried. Python archive checksums and top-level package versions are
 pinned; transitive PyPI dependencies are not yet a full locked artifact set.
 Runtime updates require a reviewed manifest change and compatibility validation.
 
-The Ansible core 2.19 bridge still needs replacement with the supported-Ubuntu
-migration; provisioning a persistent Python does not change that constraint.
+The Focal controller retains Ansible Core 2.19 to support its system Python
+3.8. The separate Resolute profile uses `.hatch-resolute` with Ansible Core
+2.21; keep the controller constraints isolated rather than widening the Focal
+environment.
