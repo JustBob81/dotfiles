@@ -49,6 +49,12 @@ Resolute profile does not upgrade Focal in place.
 
 ## Validation status
 
+For package maintenance and reviewed policy updates, use
+[`docs/update-management.md`](docs/update-management.md): `./update-check`
+reports manager updates and candidates from registered upstream feeds;
+`./upgrade` applies manager updates and reconciles current manifest pins. Neither
+command performs an Ubuntu release upgrade or changes version pins.
+
 Results below refer to the noted profile/revision and are scoped to those
 commands; they do not prove hardware support or a complete personal-data restore.
 

@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+failed=0
+
+section() {
+  printf '\n== %s ==\n' "$1"
+}
+
+run_optional() {
+  local label=$1
+  shift
+  section "$label"
+  if ! command -v "$1" >/dev/null 2>&1; then
+    printf 'Skipped: %s is not installed.\n' "$1"
+    return 0
+  fi
+  "$@" || { printf 'Check failed: %s\n' "$label" >&2; failed=1; }
+}
+
+section 'APT repository refresh and upgrade preview'
+if command -v apt-get >/dev/null 2>&1; then
+  apt_log=$(mktemp)
+  if sudo apt-get update 2>&1 | tee "$apt_log"; then
+    if grep -Eq '^(W: Failed to fetch|Err:|E:)' "$apt_log"; then
+      printf 'APT reported repository errors; treat this preview as incomplete.\n' >&2
+      failed=1
+    else
+      apt-get -s upgrade || failed=1
+    fi
+  else
+    printf 'APT metadata refresh failed; skipping its upgrade preview.\n' >&2
+    failed=1
+  fi
+  rm -f "$apt_log"
+else
+  printf 'Skipped: apt-get is not installed.\n'
+fi
+
+run_optional 'Snap refresh candidates' snap refresh --list
+run_optional 'Per-user Flatpak update preview' flatpak update --user --assumeno
+
+section 'Pinned upstream release candidates'
+if command -v python3 >/dev/null 2>&1; then
+  python3 "$root/tooling/release_candidates.py" || failed=1
+else
+  printf 'Skipped: python3 is not installed.\n'
+fi
+
+section 'Declared tooling drift (no changes made)'
+for command_path in \
+  "$root/bootstrap-tools" \
+  "$root/bootstrap-node-tools" \
+  "$root/bootstrap-ruby-tools" \
+  "$root/bootstrap-r-tools" \
+  "$root/bootstrap-emacs"; do
+  if [[ -x "$command_path" ]]; then
+    printf '\n-- %s --\n' "${command_path##*/}"
+    "$command_path" || failed=1
+  fi
+done
+
+if [[ -x "$HOME/.local/bin/mise" ]]; then
+  section 'Mise global tool release candidates'
+  MISE_GLOBAL_CONFIG_FILE="$root/config/mise/config.toml" \
+    "$HOME/.local/bin/mise" outdated --global --bump || failed=1
+fi
+
+section 'Updates outside the source-candidate check'
+printf '%s\n' \
+  'APT, Snap, Flatpak, PyPI, npm, GitHub releases, CRAN, and Node LTS candidates are reported above.' \
+  'Emacs package.el/MELPA updates and project dependencies remain project/user controlled.'
+
+if (( failed )); then
+  printf '\nUpdate check finished with one or more incomplete/failed sections.\n' >&2
+  exit 1
+fi
+printf '\nUpdate check complete. Review candidates and pins before upgrading.\n'
