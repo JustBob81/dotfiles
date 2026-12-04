@@ -1,0 +1,99 @@
+# Laptop recovery and configuration
+
+This repository is the declarative source for user links, selected applications,
+and laptop tooling. Choose the profile that matches the machine: the normal
+`ansible/run` path maintains the existing Ubuntu 20.04 Focal installation;
+`ansible/run-resolute` targets a fresh Ubuntu 26.04 Resolute installation. The
+Resolute profile does not upgrade Focal in place.
+
+## Existing Focal laptop
+
+1. Clone this repository into `~/.dotfiles`; use your GitHub SSH access if the
+   repository is private or requires authenticated access.
+2. Review `install.conf.yaml`, then run `./install` to create user links.
+   Existing shell startup files managed by the config are preserved in a dated
+   backup under `~/.local/share/dotfiles-tools/backups/dotfiles-shell-startup/`
+   before their links are created. Review other Dotbot conflicts and stop to
+   inspect them rather than forcing links over user content.
+3. Install Hatch, direnv, and the shared Python runtime as described in
+   [`ansible/README.md`](ansible/README.md), then run `./ansible/bootstrap` and
+   allow the reviewed `.envrc` with `direnv allow`.
+4. Run `./ansible/run --syntax-check`, `./ansible/run --check`, and review the
+   proposed changes. `--apply` can change system packages and sources; it uses
+   sudo when a task needs privilege. Run apply twice and inspect the second
+   recap for convergence.
+5. Opt into application or tool groups with the flags documented in the
+   Ansible guide. Sign-ins, MFA, backup selection, and recovery credentials are
+   interactive and are never stored in Git.
+
+## Fresh Resolute laptop
+
+1. Back up and verify personal files and credentials before installing the OS.
+   Follow [`docs/recovery-plan.md`](docs/recovery-plan.md) and
+   [`docs/credential-recovery.md`](docs/credential-recovery.md).
+2. Install Ubuntu 26.04, connect to the network, and ensure the account can use
+   sudo.
+3. Set up GitHub SSH access before cloning: create a laptop-specific SSH key,
+   add its public key to GitHub, and verify `ssh -T git@github.com`. Then clone
+   `git@github.com:JustBob81/dotfiles.git` into `~/.dotfiles`. The public
+   dotfiles repository can also be cloned over HTTPS without authentication,
+   but SSH access is needed for pushes and the private `~/.emacs.d` repository.
+   Never copy a private key into the repository or VM seed.
+4. Review and run `./install` for user links. Install Hatch and direnv, run
+   `./ansible/bootstrap-resolute`, then allow `.envrc` with `direnv allow`.
+5. Run `./ansible/run-resolute --syntax-check`, then preview the selected
+   profile. `./ansible/run-resolute --check --profile full-recreation` is the
+   full laptop recreation path; `--profile minimal` installs the core and shell.
+   Review the proposed changes before applying. Full Recreation may prompt for
+   sudo and installs the declared apps, runtimes, Emacs/IDrive support, and
+   optional CLI/desktop conveniences. MongoDB, Google Cloud, and Albert remain
+   separate choices. Repeat apply and confirm zero changes; verify
+   Wayland-specific Caffeine and clipboard behavior in the desktop session.
+   See [`ansible/README.md`](ansible/README.md) for details.
+6. Complete browser, Codex, IDrive, and other account sign-ins manually. Restore
+   data from verified backups only after checking the destination and available
+   space.
+
+The interactive VM seed is a separate recovery path: it transfers a source
+snapshot without `.git` metadata. The seed builder includes the pinned Dotbot
+and plugin source trees, and `./install` uses those files without trying to
+fetch submodules. A real laptop should still use a Git clone so repository
+history, branch operations, and future pulls are available.
+
+## Validation status
+
+For package maintenance and reviewed policy updates, use
+[`docs/update-management.md`](docs/update-management.md): `./update-check`
+reports manager updates and candidates from registered upstream feeds;
+`./upgrade` applies manager updates and reconciles current manifest pins. Neither
+command performs an Ubuntu release upgrade or changes version pins.
+
+Results below refer to the noted profile/revision and are scoped to those
+commands; they do not prove hardware support or a complete personal-data restore.
+
+| Area | Revision / environment | Checks and result | Evidence |
+|---|---|---|---|
+| Focal baseline | Existing laptop; original test revision was not captured | `./ansible/run --syntax-check`, `./ansible/run --check`, repeat `./ansible/run --apply` passed; package application is separately opt-in | Run the commands above on the laptop; prior Ansible output was not retained |
+| Resolute Server baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (dirty snapshot SHA256 `1df86946d6638ba71f36f1ee7ef41ead953a8e451c2e255958cf1bf410a67fd6`) | `./ansible/vm-resolute/run`: fresh 26.04.1 cloud VM syntax, check, package apply, repeat `changed=0` passed | `~/.emacs.d/var/vm-resolute-20261117-045406` on the test host |
+| Resolute Desktop baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (initial snapshot SHA256 `0fdf394e823bb40e4714f4d28e3e24700b417c8f150fdbde31128a19e12f75f8`) | `./ansible/vm-desktop-resolute/run`, manual Ubuntu install, then `provision-from-seed.sh`: profile setup, repeat `changed=0`, restart/login/shutdown passed | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` on the test host |
+| Resolute Full Recreation profile | Current working tree; 2026-11-28 | Runner shell syntax and Ansible playbook syntax passed. The expanded profile, optional package groups, Caffeine extension, clipboard wrappers, and all-app first/repeat applies still require a clean Desktop VM replay. | Current uncommitted dotfiles changes; no VM evidence yet |
+| Emacs/Codex and LastPass | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 | Emacs startup/shutdown, three ERT tests, authenticated ACP and interactive Agent Shell passed; LastPass policy and extension were confirmed by the user | Same Desktop VM evidence directory; exact regression commands are in [`docs/emacs-tools.md`](docs/emacs-tools.md); sign-in is manual |
+| XPS 13 9380 hardware | Physical laptop | Live-boot validation is still pending; no compatibility claim is made | Record Wi-Fi, suspend, graphics, audio, webcam, fingerprint, dock, display, battery, and firmware results after live boot |
+
+The VM revisions and detailed acceptance scope are recorded in
+[`docs/ubuntu-26.04-profile.md`](docs/ubuntu-26.04-profile.md). VM evidence
+contains local paths and may include machine-specific output; it is not tracked.
+
+## When a run stops partway through
+
+Ansible stops at the first failed task. Read the failed task and the recap before
+retrying. Do not rerun a fresh-disk VM runner against an existing disk. For a
+failed runtime install, keep the existing launcher and inspect its target and
+the timestamped backups under `~/.local/share/laptop-tools/backups`. For APT
+source/key failures, inspect `/etc/apt/sources.list.d/` and the matching
+`config/*repositories*.json` policy; restore or repair only the source named by
+the failed task. Snap store timeouts are transient network failures: retry on a
+working connection, or use the documented verified offline Snap transfer path.
+For Dotbot conflicts, inspect the conflicting path and the backup noted by
+Dotbot; do not overwrite user content automatically. See
+[`docs/recovery-plan.md`](docs/recovery-plan.md) for data and rollback steps.

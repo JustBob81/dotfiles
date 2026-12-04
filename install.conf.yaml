@@ -28,6 +28,15 @@
     ~/.config/gh/config.yml:
       path: config/gh/config.yml
       create: true
-    ~/.nvm/default-packages:
-      path: nvm/default-packages
+    ~/.local/bin/idrive-backup-health:
+      path: tooling/idrive_backup_health.py
+      create: true
+    ~/.config/systemd/user/idrive-backup-health.service:
+      path: config/systemd/user/idrive-backup-health.service
+      create: true
+    ~/.config/systemd/user/idrive-backup-health.timer:
+      path: config/systemd/user/idrive-backup-health.timer
+      create: true
+    ~/.config/idrive-backup-health.env:
+      path: config/idrive-backup-health.env
       create: true

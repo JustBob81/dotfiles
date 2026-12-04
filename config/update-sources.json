@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {"name": "pipx", "provider": "pypi", "package": "pipx", "manifest": "config/shared-python-tools.json", "selector": "pipx.version"},
+    {"name": "Python CLI: Hatch", "provider": "pypi", "package": "hatch", "manifest": "config/shared-python-tools.json", "selector": "applications.hatch.version"},
+    {"name": "Python CLI: PDM", "provider": "pypi", "package": "pdm", "manifest": "config/shared-python-tools.json", "selector": "applications.pdm.version"},
+    {"name": "Python CLI: Poetry", "provider": "pypi", "package": "poetry", "manifest": "config/shared-python-tools.json", "selector": "applications.poetry.version"},
+    {"name": "Python CLI: pip-tools", "provider": "pypi", "package": "pip-tools", "manifest": "config/shared-python-tools.json", "selector": "applications.pip-tools.version"},
+    {"name": "Python CLI: Pipenv", "provider": "pypi", "package": "pipenv", "manifest": "config/shared-python-tools.json", "selector": "applications.pipenv.version"},
+    {"name": "Python CLI: python-lsp-server", "provider": "pypi", "package": "python-lsp-server", "manifest": "config/shared-python-tools.json", "selector": "applications.python-lsp-server.version"},
+    {"name": "Python CLI: yamllint", "provider": "pypi", "package": "yamllint", "manifest": "config/shared-python-tools.json", "selector": "applications.yamllint.version"},
+    {"name": "fnm", "provider": "github-release", "repository": "Schniz/fnm", "manifest": "config/node-tools.json", "selector": "fnm.version"},
+    {"name": "pnpm", "provider": "npm", "package": "pnpm", "manifest": "config/node-tools.json", "selector": "pnpm.version"},
+    {"name": "Node.js default LTS", "provider": "node-lts", "manifest": "config/node-tools.json", "selector": "node.default"},
+    {"name": "Node CLI: @eslint/create-config", "provider": "npm", "package": "@eslint/create-config", "manifest": "config/node-tools.json", "selector": "global_package_groups.0.0.version"},
+    {"name": "Node CLI: bash-language-server", "provider": "npm", "package": "bash-language-server", "manifest": "config/node-tools.json", "selector": "global_package_groups.1.0.version"},
+    {"name": "Node CLI: create-react-app", "provider": "npm", "package": "create-react-app", "manifest": "config/node-tools.json", "selector": "global_package_groups.2.0.version"},
+    {"name": "Node CLI: dockerfile-language-server-nodejs", "provider": "npm", "package": "dockerfile-language-server-nodejs", "manifest": "config/node-tools.json", "selector": "global_package_groups.3.0.version"},
+    {"name": "Node CLI: eslint", "provider": "npm", "package": "eslint", "manifest": "config/node-tools.json", "selector": "global_package_groups.4.0.version"},
+    {"name": "Node CLI: typescript-language-server", "provider": "npm", "package": "typescript-language-server", "manifest": "config/node-tools.json", "selector": "global_package_groups.5.0.version"},
+    {"name": "Node CLI: typescript", "provider": "npm", "package": "typescript", "manifest": "config/node-tools.json", "selector": "global_package_groups.5.1.version"},
+    {"name": "Node CLI: vscode-langservers-extracted", "provider": "npm", "package": "vscode-langservers-extracted", "manifest": "config/node-tools.json", "selector": "global_package_groups.6.0.version"},
+    {"name": "Node CLI: yaml-language-server", "provider": "npm", "package": "yaml-language-server", "manifest": "config/node-tools.json", "selector": "global_package_groups.7.0.version"},
+    {"name": "Node CLI: yarn", "provider": "npm", "package": "yarn", "manifest": "config/node-tools.json", "selector": "global_package_groups.8.0.version"},
+    {"name": "Codex CLI", "provider": "github-release", "repository": "openai/codex", "manifest": "config/emacs-tools.json", "selector": "binaries.codex.version"},
+    {"name": "Mise", "provider": "github-release", "repository": "jdx/mise", "manifest": "config/emacs-tools.json", "selector": "binaries.mise.version"},
+    {"name": "Minikube", "provider": "github-release", "repository": "kubernetes/minikube", "manifest": "config/application-packages-resolute.json", "selector": "minikube.version"},
+    {"name": "Bruno", "provider": "github-release", "repository": "usebruno/bruno", "manifest": "config/application-packages-resolute.json", "selector": "bruno.version"},
+    {"name": "Audacity", "provider": "github-release", "repository": "audacity/audacity", "manifest": "config/application-packages-resolute.json", "selector": "audacity.version"},
+    {"name": "Rig", "provider": "github-release", "repository": "r-lib/rig", "manifest": "config/r-tools.json", "selector": "rig.version"},
+    {"name": "R base release", "provider": "cran-r", "manifest": "config/r-tools.json", "selector": "r.default_version"},
+    {"name": "renv", "provider": "cran-package", "package": "renv", "manifest": "config/r-tools.json", "selector": "renv.version"},
+    {"name": "Codex ACP", "provider": "npm", "package": "@agentclientprotocol/codex-acp", "manifest": "config/emacs-tools.json", "selector": "CODEX_ACP_VERSION", "format": "private-emacs-env", "private_checkout": true}
+  ],
+  "manual_review": [
+    {"name": "Python build-standalone", "reason": "The release date tag and CPython patch version are different version schemes; review compatibility and the published archive checksum."},
+    {"name": "Zoom", "reason": "The pinned vendor DEB has no configured machine-readable stable release feed; verify release and signing metadata."},
+    {"name": "IDrive", "reason": "The vendor download URL is a mutable product endpoint; require a reviewed version and checksum."},
+    {"name": "Calibre", "reason": "The upstream archive and detached signature need to be updated together and checked against the pinned publisher key."},
+    {"name": "Ansible Core", "reason": "Focal and Resolute use separate compatibility ranges in hatch.toml; review both controller and target-Python support before changing either range."}
+  ]
+}

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+command -v wl-copy >/dev/null 2>&1 || {
+    printf '%s\n' 'pbcopy requires wl-clipboard (wl-copy).' >&2
+    exit 127
+}
+exec wl-copy "$@"

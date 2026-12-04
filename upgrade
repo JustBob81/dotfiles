@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+failed=0
+
+printf '%s\n' \
+  'This updates installed packages and reapplies the exact versions declared in dotfiles.' \
+  'It does not change Ubuntu releases or bump version pins.'
+
+apt_log=$(mktemp)
+printf '\n== APT package upgrades ==\n'
+if sudo apt-get update 2>&1 | tee "$apt_log"; then
+  if grep -Eq '^(W: Failed to fetch|Err:|E:)' "$apt_log"; then
+    printf 'APT repository errors detected; skipping APT upgrade.\n' >&2
+    failed=1
+  else
+    sudo apt-get upgrade || failed=1
+  fi
+else
+  printf 'APT metadata refresh failed; skipping APT upgrade.\n' >&2
+  failed=1
+fi
+rm -f "$apt_log"
+
+if command -v snap >/dev/null 2>&1; then
+  printf '\n== Snap refresh ==\n'
+  sudo snap refresh || failed=1
+fi
+
+if command -v flatpak >/dev/null 2>&1; then
+  printf '\n== Per-user Flatpak updates ==\n'
+  flatpak update --user || failed=1
+fi
+
+for command_path in \
+  "$root/bootstrap-tools" \
+  "$root/bootstrap-node-tools" \
+  "$root/bootstrap-ruby-tools" \
+  "$root/bootstrap-r-tools" \
+  "$root/bootstrap-emacs"; do
+  if [[ -x "$command_path" ]]; then
+    printf '\n== Reconcile %s to its current manifest ==\n' "${command_path##*/}"
+    "$command_path" --apply || failed=1
+  fi
+done
+
+if (( failed )); then
+  printf '\nUpgrade finished with one or more failures; inspect each section above.\n' >&2
+  exit 1
+fi
+printf '\nUpgrade complete. Version-pinned standalone apps and Emacs packages need their separate reviewed update steps.\n'

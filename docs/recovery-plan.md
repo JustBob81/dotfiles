@@ -89,6 +89,40 @@ application inventory remains necessary before building the Ansible configuratio
 7. Document data/secret restoration and manual steps. Demonstrate recovery before
    reinstalling this laptop. Adopt Autoinstall only after the setup is reliable.
 
+## Partial apply recovery
+
+For the current Focal/Resolute recovery checklist and command order, start at the
+repository [README](../README.md). If Ansible stops partway through, inspect the
+first failed task, registered command output, and final recap; correct that
+failure before retrying. Roles are designed to converge, but external installers
+and network services may have completed only part of their work.
+
+- **User-local runtime replacement:** inspect the active launcher with
+  `readlink -f ~/.local/bin/<tool>` and run its `--version`. Runtime backups are
+  stored below `~/.local/share/laptop-tools/backups`. Keep the previous launcher
+  until the new archive/signature and executable version have been verified.
+  Retry after correcting connectivity or checksum failures; restore a backup if
+  the published command no longer works.
+- **APT source or key changes:** inspect the failed source under
+  `/etc/apt/sources.list.d/` and compare it with `config/apt-repositories*.json`.
+  Do not refresh or upgrade around an unknown signing-key error. Some tasks
+  preserve a prior source, but do not assume every key write has an automatic
+  backup. Inspect the path and any available `.backup` before restoring; remove
+  or repair only a source/key whose origin and fingerprint you have verified,
+  then run the profile check again.
+- **Snap store timeouts:** confirm DNS, route, and HTTPS access from the host.
+  A timed-out install can usually be retried once the connection is stable; do
+  not delete the VM or assume failure means no Snap state changed. Inspect
+  `snap list` first. The verified offline transfer procedure is documented in
+  the Emacs/Resolute evidence and uses the downloaded `.snap` and `.assert` pair.
+- **Dotbot link conflicts:** inspect the destination and Dotbot's reported
+  backup. Do not replace a user-managed file blindly. Move or merge the content
+  deliberately, re-run `./install`, then verify the resulting link target.
+
+VM evidence and disks are preserved outside Git. Fresh-disk runners refuse to
+reuse existing evidence directories: use their documented retry/resume helpers
+for a failed guest, or create a new run directory for a clean replay.
+
 Configuration in Git, encrypted data backups, and independently recoverable
 credentials are separate requirements. None substitutes for the others.
 
@@ -111,17 +145,21 @@ provisioning and supported-LTS profiles remain subsequent milestones.
 
 ## Shared tool provisioning
 
-The next branch declares persistent user-level Python, pipx, and Hatch in
+The shared tooling branch declares persistent user-level Python, pipx, and CLI tools in
 `config/shared-python-tools.json`, with a standard-library bootstrap usable before
 Ansible exists. direnv is a declared APT prerequisite. The default run only audits;
 `--provision-tools` explicitly enables user-level provisioning. The old Python
-location and pipx application home are retained to preserve dependents. No uv
+location and pipx application home are retained to preserve dependents. Pyenv shell
+initialization is retired and all managed pipx apps have moved to the declared
+Python. Existing project virtual environments still point to pyenv's Python 3.9.2
+and 3.10.0; preserve those runtime files until those project environments migrate.
+No uv
 installation is needed on a fresh machine. See
 [shared Python tooling](shared-python-tools.md) for preview and validation steps.
 Live provisioning succeeded on the repaired laptop: one changed task on first
-application, then `changed=0 failed=0` on the repeat. pipx 1.17.6 and Hatch 1.18.2
-match policy, and the audit reports no drift or missing system packages.
-Fresh-machine archive installation and a complete restore still need validation.
+application, then `changed=0 failed=0` on the repeat. The shared tools audit now
+reports no drift across all declared CLI apps. Fresh-machine archive installation
+and a complete restore still need validation.
 
 
 ## Emacs and Codex provisioning
@@ -132,14 +170,33 @@ The complete private `~/.emacs.d` checkout and both remotes are now declared in
 Codex, Mise, repository-owned links, and the manifest-selected ACP runtime.
 The historical emacs-local repository is superseded. See
 [Emacs recovery](emacs-tools.md) for commands, package patch guards, authentication,
-validation blockers, and the limits of version pinning. Current Snap execution
-and authenticated ACP validation must be repeated in a normal local terminal
-before this recovery checkpoint can be considered complete.
+and authenticated ACP validation passed in the Resolute Desktop guest. Agent
+Shell was opened interactively there. Repeat account sign-in on a rebuilt machine
+as a manual step; credentials are not part of provisioning.
+See [credential and secret recovery](credential-recovery.md) for LastPass,
+`authinfo.gpg`, SSH/GPG key migration, and IDrive recovery boundaries.
 
 Fresh-VM testing found gaps hidden by the repaired laptop. Dotfiles now handles
 internal Python archive aliases, a longer bounded cold package bootstrap, and
 clearer command-failure reporting. The Emacs `session` dependency fix is committed
 as `4d1c0d58e466ccf65786c9dbdac54bc35fe4e23f`, now selected by the initial-revision
-pin. The Emacs session reports startup/shutdown and all three ERT tests passed. The VM's successful
-continuation required retries and a signed Snap workaround; it is not clean replay
-evidence. See [the November 16 VM findings](vm-test-20261116.md).
+pin. The November 16 run required retries and a signed Snap workaround and is not
+clean-replay evidence; a separate fresh Resolute guest replay completed on
+November 18. See [the VM findings](vm-test-20261116.md) and
+[Emacs recovery](emacs-tools.md) for the respective results.
+
+
+## Supported Ubuntu profile milestone
+
+The clean Focal recovery replay passed. The next profile is Ubuntu 26.04.1 LTS on
+`feature/ubuntu-26-04-profile`, selected for its longer standard-support runway.
+The separate Resolute profile passed both a clean Ubuntu 26.04.1 Server cloud-image
+replay and the interactive Desktop install/profile setup. The Desktop guest emitted
+`RESOLUTE_DESKTOP_PROFILE_SETUP_COMPLETE` after its repeat package run passed
+`changed=0`. The guest then passed restart/login/shutdown and Emacs/Codex
+provisioning, startup/shutdown, ERT, authenticated ACP, and interactive Agent
+Shell checks. Next live-boot the XPS 13 9380 and check its hardware. Keep the
+validated Focal profile as-is.
+Vendor repositories and packages need fresh compatibility review; do not carry
+Bionic/Focal endpoints forward by string substitution. See
+[the 26.04 profile milestone](ubuntu-26.04-profile.md).

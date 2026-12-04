@@ -9,8 +9,40 @@ DOTBOT_BIN="bin/dotbot"
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cd "${BASEDIR}"
-git -C "${DOTBOT_DIR}" submodule sync --quiet --recursive
-git submodule update --init --recursive "${DOTBOT_DIR}"
+if git -C "${BASEDIR}" rev-parse --show-toplevel >/dev/null 2>&1; then
+  git -C "${DOTBOT_DIR}" submodule sync --quiet --recursive
+  git submodule update --init --recursive "${DOTBOT_DIR}"
+elif [[ ! -x "${BASEDIR}/${DOTBOT_DIR}/${DOTBOT_BIN}" ]]; then
+  printf '%s\n' 'Dotbot is missing. Run ./install from a Git checkout or restore the complete dotfiles seed.' >&2
+  exit 1
+fi
+
+# Preserve existing shell startup files before Dotbot links the declared ones.
+# Keep this narrowly scoped: other conflicting user files still stop for review.
+backup_root="${XDG_DATA_HOME:-${HOME}/.local/share}/dotfiles-tools/backups/dotfiles-shell-startup"
+backup_paths=(
+  "${HOME}/.profile" "${HOME}/.bash_profile" "${HOME}/.bashrc" "${HOME}/.bash_logout"
+  "${HOME}/.zshrc" "${HOME}/.zshenv" "${HOME}/.zprofile" "${HOME}/.zlogin" "${HOME}/.zlogout"
+)
+backup_tag="$(date -u +%Y%m%dT%H%M%SZ)"
+backup_dir="${backup_root}/${backup_tag}"
+backup_suffix=1
+while [[ -e "${backup_dir}" ]]; do
+  backup_dir="${backup_root}/${backup_tag}-${backup_suffix}"
+  backup_suffix=$((backup_suffix + 1))
+done
+
+for path in "${backup_paths[@]}"; do
+  [[ -e "${path}" || -L "${path}" ]] || continue
+  source="${BASEDIR}/$(basename "${path#${HOME}/}")"
+  [[ -e "${source}" ]] || continue
+  if [[ -L "${path}" && "$(readlink -f "${path}" 2>/dev/null || true)" == "$(readlink -f "${source}")" ]]; then
+    continue
+  fi
+  mkdir -p -m 0700 "${backup_dir}"
+  mv -- "${path}" "${backup_dir}/$(basename "${path}")"
+  printf 'Preserved existing shell startup file: %s\n' "${backup_dir}/$(basename "${path}")"
+done
 
 
 "${BASEDIR}/${DOTBOT_DIR}/${DOTBOT_BIN}" -d "${BASEDIR}" -c "${CONFIG}" "${@}" -p dotbot-sudo/sudo.py -p dotbot-snap/snap.py

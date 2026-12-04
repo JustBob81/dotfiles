@@ -36,7 +36,7 @@ class FoundationTests(unittest.TestCase):
         self.assertIn('--check', call['args'])
         self.assertIn('--diff', call['args'])
         self.assertEqual(call['config'], str(self.wrapper_root / 'ansible/ansible.cfg'))
-        self.assertEqual(json.loads(call['args'][-1]), {'laptop_manage_packages': False, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False})
+        self.assertEqual(json.loads(call['args'][-1]), {'laptop_manage_packages': False, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False, 'laptop_manage_lastpass_extension': False})
 
     def test_application_requires_explicit_mode(self):
         result = self.run_wrapper('--apply')
@@ -44,14 +44,14 @@ class FoundationTests(unittest.TestCase):
         args = json.loads(result.stdout)['args']
         self.assertNotIn('--check', args)
         self.assertIn('--ask-become-pass', args)
-        self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': False, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False})
+        self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': False, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False, 'laptop_manage_lastpass_extension': False})
 
     def test_package_management_is_explicit(self):
         result = self.run_wrapper('--check', '--install-packages')
         self.assertEqual(result.returncode, 0, result.stderr)
         args = json.loads(result.stdout)['args']
         self.assertIn('--check', args)
-        self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': True, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False})
+        self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': True, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False, 'laptop_manage_lastpass_extension': False})
 
     def test_shared_tool_provisioning_requires_explicit_flag(self):
         result = self.run_wrapper('--check', '--provision-tools')
@@ -59,7 +59,7 @@ class FoundationTests(unittest.TestCase):
         args = json.loads(result.stdout)['args']
         self.assertIn('--check', args)
         self.assertEqual(json.loads(args[-1]),
-                         {'laptop_manage_packages': False, 'laptop_manage_shared_tools': True, 'laptop_manage_emacs': False})
+                         {'laptop_manage_packages': False, 'laptop_manage_shared_tools': True, 'laptop_manage_emacs': False, 'laptop_manage_lastpass_extension': False})
 
     def test_emacs_provisioning_requires_explicit_flag(self):
         result = self.run_wrapper('--check', '--provision-emacs')
@@ -67,7 +67,7 @@ class FoundationTests(unittest.TestCase):
         args = json.loads(result.stdout)['args']
         self.assertIn('--check', args)
         self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': False,
-                         'laptop_manage_shared_tools': False, 'laptop_manage_emacs': True})
+                         'laptop_manage_shared_tools': False, 'laptop_manage_emacs': True, 'laptop_manage_lastpass_extension': False})
 
     def test_unknown_flags_do_not_reach_ansible(self):
         result = self.run_wrapper('--apply', '--extra-vars', 'laptop_manage_packages=true')
@@ -137,6 +137,76 @@ class FoundationTests(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn('WRONG_ANSIBLE', result.stdout)
+
+    def run_resolute_wrapper(self, *arguments):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / 'project'
+            (project / 'ansible').mkdir(parents=True)
+            executable = project / '.hatch-resolute/bin/ansible-playbook'
+            executable.parent.mkdir(parents=True)
+            executable.write_text('#!/usr/bin/python3\nimport json,os,sys\n'
+                                  'print(json.dumps({"args":sys.argv[1:],'
+                                  '"config":os.environ.get("ANSIBLE_CONFIG")}))\n')
+            executable.chmod(0o755)
+            target_python = project / 'python'
+            target_python.write_text('#!/bin/sh\nexit 0\n')
+            target_python.chmod(0o755)
+            bootstrap = project / 'bootstrap-tools'
+            bootstrap.write_text('#!/bin/sh\nprintf "%s\\n" "{}"\n'.format(target_python))
+            bootstrap.chmod(0o755)
+            wrapper = project / 'ansible/run-resolute'
+            shutil.copy(ROOT / 'ansible/run-resolute', wrapper)
+            return subprocess.run([str(wrapper), *arguments], capture_output=True,
+                                  text=True, cwd='/tmp')
+
+    def test_resolute_wrapper_defaults_to_check_and_base_only(self):
+        result = self.run_resolute_wrapper()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        call = json.loads(result.stdout)
+        args = call['args']
+        self.assertIn('--check', args)
+        self.assertIn('--ask-become-pass', args)
+        variables = json.loads(args[-1])
+        self.assertEqual(variables['laptop_enabled_package_groups'], ['base'])
+        self.assertFalse(variables['laptop_manage_packages'])
+
+    def test_resolute_wrapper_apply_and_application_flags_are_explicit(self):
+        result = self.run_resolute_wrapper('--apply', '--install-apps', '--provision-lastpass')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        call = json.loads(result.stdout)
+        self.assertIn('--ask-become-pass', call['args'])
+        self.assertNotIn('--check', call['args'])
+        variables = json.loads(call['args'][-1])
+        self.assertEqual(variables['laptop_enabled_package_groups'],
+                         ['base', 'containers', 'databases', 'haskell', 'desktop'])
+        self.assertTrue(variables['laptop_manage_firefox'])
+        self.assertTrue(variables['laptop_manage_lastpass_extension'])
+
+    def test_firefox_check_mode_can_plan_extension_when_firefox_is_selected(self):
+        tasks = yaml.safe_load((ROOT / 'ansible/roles/firefox_extensions/tasks/main.yml').read_text())
+        assertion = next(t for t in tasks if t.get('name') ==
+                         'Require Firefox to be installed before managing extensions')
+        self.assertIn('ansible_check_mode and laptop_manage_firefox',
+                      ' '.join(assertion['when']))
+        self.assertTrue(any(t.get('name') == 'Preview LastPass policy after the selected Firefox installation'
+                             and t.get('changed_when') is True for t in tasks))
+
+    def test_resolute_installs_base_packages_before_application_repositories(self):
+        play = yaml.safe_load((ROOT / 'ansible/resolute.yml').read_text())[0]
+        roles = [entry['role'] for entry in play['roles']]
+        self.assertLess(roles.index('repositories'), roles.index('packages'))
+        self.assertLess(roles.index('packages'), roles.index('application_tools'))
+
+    def test_resolute_profile_sets_login_shell_to_zsh_after_package_setup(self):
+        play = yaml.safe_load((ROOT / 'ansible/resolute.yml').read_text())[0]
+        roles = [entry['role'] for entry in play['roles']]
+        self.assertLess(roles.index('packages'), roles.index('user_shell'))
+        tasks = yaml.safe_load((ROOT / 'ansible/roles/user_shell/tasks/main.yml').read_text())
+        user_task = next(task['ansible.builtin.user'] for task in tasks
+                         if task.get('name') == 'Set the current account login shell to zsh')
+        self.assertEqual(user_task['shell'], '/usr/bin/zsh')
+        self.assertTrue(next(task['become'] for task in tasks
+                             if task.get('name') == 'Set the current account login shell to zsh'))
 
     @unittest.skipUnless(shutil.which('direnv'), 'direnv is required for activation checks')
     def test_direnv_selects_project_hatch_environment(self):

@@ -1,0 +1,60 @@
+name: Configuration checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  offline-validation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes direnv gnupg lsb-release shellcheck shfmt
+          python -m pip install --upgrade hatch
+      - name: Create both project-local Ansible controllers
+        run: |
+          hatch env create
+          hatch env create resolute
+      - name: Run offline unit and integration tests
+        run: hatch run test
+      - name: Check playbook syntax
+        run: |
+          ./ansible/run --syntax-check
+          ./ansible/run-resolute --syntax-check
+      - name: Check shell syntax and ShellCheck
+        run: |
+          mapfile -t scripts < <(
+            printf '%s\n' install add_repositories.sh non_package-install.sh .envrc \
+              update-check upgrade config/direnv/direnvrc tooling/disable-rvm-shell.sh \
+              tooling/pbcopy tooling/pbpaste
+            find ansible -type f \( -name '*.sh' -o -name run -o -name run-resolute \
+              -o -name bootstrap -o -name bootstrap-resolute -o -name start-installed \
+              -o -name refresh-seed -o -name stop \) -print
+          )
+          bash -n "${scripts[@]}"
+          shellcheck -x "${scripts[@]}"
+          shfmt -d -i 4 tooling/pbcopy tooling/pbpaste
+          python -m compileall -q tooling/release_candidates.py
+          python tooling/release_candidates.py --public-only --validate-only
+      - name: Check GitHub Actions workflows
+        run: |
+          curl --fail --location --retry 3 \
+            --output "$RUNNER_TEMP/actionlint.tar.gz" \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          printf '%s  %s\n' \
+            8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 \
+            "$RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          shopt -s nullglob
+          workflows=(.github/workflows/*.yml .github/workflows/*.yaml)
+          "$RUNNER_TEMP/actionlint" "${workflows[@]}"

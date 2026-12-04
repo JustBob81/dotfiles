@@ -1,0 +1,7 @@
+[Unit]
+Description=Check freshness of the IDrive online backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/idrive-backup-health.env
+ExecStart=%h/.local/bin/idrive-backup-health --notify

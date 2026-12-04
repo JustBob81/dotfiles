@@ -1,0 +1,30 @@
+name: Pinned release candidate monitor
+
+on:
+  schedule:
+    - cron: '23 14 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-release-candidates:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Compare manifest pins with upstream feeds
+        shell: bash
+        run: |
+          set +e
+          python tooling/release_candidates.py --public-only > "$RUNNER_TEMP/release-candidates.txt" 2>&1
+          status=$?
+          set -e
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/release-candidates.txt"
+          if grep -Eq ' candidate ' "$RUNNER_TEMP/release-candidates.txt"; then
+            echo '::warning title=Reviewed update needed::One or more pinned releases have newer upstream candidates. Review the job summary.'
+          fi
+          exit "$status"
