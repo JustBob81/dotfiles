@@ -10,9 +10,11 @@ Resolute profile does not upgrade Focal in place.
 
 1. Clone this repository into `~/.dotfiles`; use your GitHub SSH access if the
    repository is private or requires authenticated access.
-2. Review `install.conf.yaml`, then run `./install` to create user links. Read
-   Dotbot's output and stop on conflicts; inspect existing files and backups
-   before resolving them rather than forcing links over user content.
+2. Review `install.conf.yaml`, then run `./install` to create user links.
+   Existing shell startup files managed by the config are preserved in a dated
+   backup under `~/.local/share/dotfiles-tools/backups/dotfiles-shell-startup/`
+   before their links are created. Review other Dotbot conflicts and stop to
+   inspect them rather than forcing links over user content.
 3. Install Hatch, direnv, and the shared Python runtime as described in
    [`ansible/README.md`](ansible/README.md), then run `./ansible/bootstrap` and
    allow the reviewed `.envrc` with `direnv allow`.
@@ -30,11 +32,16 @@ Resolute profile does not upgrade Focal in place.
    Follow [`docs/recovery-plan.md`](docs/recovery-plan.md) and
    [`docs/credential-recovery.md`](docs/credential-recovery.md).
 2. Install Ubuntu 26.04, connect to the network, and ensure the account can use
-   sudo. Clone `~/.dotfiles`; clone the private `~/.emacs.d` repository only
-   after configuring GitHub access if Emacs provisioning is wanted.
-3. Review and run `./install` for user links. Install Hatch and direnv, run
+   sudo.
+3. Set up GitHub SSH access before cloning: create a laptop-specific SSH key,
+   add its public key to GitHub, and verify `ssh -T git@github.com`. Then clone
+   `git@github.com:JustBob81/dotfiles.git` into `~/.dotfiles`. The public
+   dotfiles repository can also be cloned over HTTPS without authentication,
+   but SSH access is needed for pushes and the private `~/.emacs.d` repository.
+   Never copy a private key into the repository or VM seed.
+4. Review and run `./install` for user links. Install Hatch and direnv, run
    `./ansible/bootstrap-resolute`, then allow `.envrc` with `direnv allow`.
-4. Run `./ansible/run-resolute --syntax-check`, then preview the selected
+5. Run `./ansible/run-resolute --syntax-check`, then preview the selected
    profile. `./ansible/run-resolute --check --profile full-recreation` is the
    full laptop recreation path; `--profile minimal` installs the core and shell.
    Review the proposed changes before applying. Full Recreation may prompt for
@@ -43,9 +50,15 @@ Resolute profile does not upgrade Focal in place.
    separate choices. Repeat apply and confirm zero changes; verify
    Wayland-specific Caffeine and clipboard behavior in the desktop session.
    See [`ansible/README.md`](ansible/README.md) for details.
-5. Complete browser, Codex, IDrive, and other account sign-ins manually. Restore
+6. Complete browser, Codex, IDrive, and other account sign-ins manually. Restore
    data from verified backups only after checking the destination and available
    space.
+
+The interactive VM seed is a separate recovery path: it transfers a source
+snapshot without `.git` metadata. The seed builder includes the pinned Dotbot
+and plugin source trees, and `./install` uses those files without trying to
+fetch submodules. A real laptop should still use a Git clone so repository
+history, branch operations, and future pulls are available.
 
 ## Validation status
 

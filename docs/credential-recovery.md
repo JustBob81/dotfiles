@@ -12,7 +12,7 @@ their appropriate secure source.
 | --- | --- | --- |
 | Website passwords and browser autofill | LastPass vault; install the Firefox extension, then sign in and complete MFA | Ansible installs the removable extension policy only; it never signs in |
 | Emacs service credentials | Optional `~/.authinfo.gpg`, for services Emacs needs | Dotfiles may configure Emacs `auth-source`; the encrypted file is restored separately |
-| SSH access | Prefer a new key per laptop and register its public key with each service | Ansible may create `~/.ssh`, install a reviewed `config`, and set permissions; it does not generate, upload, or copy private keys |
+| GitHub and SSH access | Prefer a new key per laptop; register its public key with GitHub and other services, then verify access before cloning private repositories | Ansible may create `~/.ssh`, install a reviewed `config`, and set permissions; it does not generate, upload, or copy private keys |
 | GPG signing/encryption identity | Import the existing key only when continuity is required; otherwise create a new key and re-encrypt data | Never provision secret key material or passphrases from Ansible/Git |
 | Codex and cloud CLI sessions | Sign in again on the new device | No token/session directories are copied or committed |
 
@@ -59,10 +59,12 @@ makes the file unrecoverable.
 
 ## SSH keys
 
-For ordinary GitHub, server, and cloud access, generate a distinct SSH key on the
-new laptop and add its public key to the relevant account. This avoids carrying
-old private keys to every machine and makes revocation per-device. SSH-agent
-handles key use; `authinfo.gpg` is not a format for private key files.
+For GitHub, server, and cloud access, generate a distinct SSH key on the new
+laptop and add its public key to the relevant account before cloning private
+repositories or using SSH remotes. Verify GitHub access with
+`ssh -T git@github.com`. This avoids carrying old private keys to every machine
+and makes revocation per-device. SSH-agent handles key use; `authinfo.gpg` is
+not a format for private key files.
 
 If a specific SSH identity must be preserved, transfer it only in a separately
 encrypted backup, restore it manually, set the private-key file to mode `0600`

@@ -178,6 +178,14 @@ snapshot as a read-only `DOTFILES` disc. In the installer, choose the VM disk fo
 installation and create a local test account. After first login, open the
 `DOTFILES` volume and run `bash ./provision-from-seed.sh` from its directory; it
 bootstraps the Resolute controller and applies the package baseline twice.
+The extracted `~/.dotfiles` is a source snapshot without `.git`; the seed
+contains the pinned Dotbot and plugin source trees, so `./install` can create
+user links without network access or submodule updates. This exception is for
+the VM replay. A real laptop should use a Git clone for history and future
+updates. The seed does not automatically run `./install`; review its output
+when you run it yourself. `./install` moves pre-existing shell startup files it
+manages into `~/.local/share/dotfiles-tools/backups/dotfiles-shell-startup/`
+before linking; review other Dotbot conflicts manually.
 If the installer asks to remove its medium, run
 `./ansible/vm-desktop-resolute/eject-installer EVIDENCE_DIRECTORY` from the host.
 The host-side `stop EVIDENCE_DIRECTORY` and `start-installed EVIDENCE_DIRECTORY`
