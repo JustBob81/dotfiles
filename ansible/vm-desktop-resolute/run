@@ -88,12 +88,24 @@ allowed_untracked = {
     'docs/system-applications.md', 'docs/software-inventory.md',
     'tooling/disable-rvm-shell.sh', 'tooling/r_tools.py',
     'tooling/launcher-gnome-shortcut.py',
+    'tooling/gnome_screenshot_portal.py',
 }
 unexpected = {item for item in untracked if item and item not in allowed_untracked}
 if unexpected:
     raise SystemExit('Refusing to copy unreviewed untracked files into the VM: ' + ', '.join(sorted(unexpected)))
 excluded = {'.git', '.hatch', '.hatch-resolute', '.direnv', '.venv-ansible'}
-paths = {item for item in tracked + untracked if item and not (set(Path(item).parts) & excluded)}
+submodules = {'dotbot', 'dotbot-snap', 'dotbot-sudo'}
+paths = {
+    item for item in tracked + untracked
+    if item and item not in submodules and not (set(Path(item).parts) & excluded)
+}
+for module in submodules:
+    module_root = root / module
+    if module_root.is_dir():
+        files = subprocess.check_output(
+            ['git', '-C', str(module_root), 'ls-files', '-z']
+        ).decode().split('\0')
+        paths.update(f'{module}/{item}' for item in files if item)
 with tarfile.open(destination, 'w:gz') as archive:
     for relative in sorted(paths):
         source = root / relative

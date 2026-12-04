@@ -57,6 +57,7 @@ allowed_untracked = {
     'ansible/vm-desktop-resolute/refresh-seed',
     'ansible/roles/firefox_extensions/tasks/main.yml',
     'config/firefox-extensions.json',
+    'tooling/gnome_screenshot_portal.py',
     'ansible/roles/application_tools/tasks/main.yml',
     'config/albert/albert.conf', 'config/albert/websearch-engines.json',
     'config/application-packages-resolute.json',
@@ -71,7 +72,18 @@ unexpected = {item for item in untracked if item and item not in allowed_untrack
 if unexpected:
     raise SystemExit('Refusing to copy unreviewed untracked files: ' + ', '.join(sorted(unexpected)))
 excluded = {'.git', '.hatch', '.hatch-resolute', '.direnv', '.venv-ansible'}
-paths = {item for item in tracked + untracked if item and not (set(Path(item).parts) & excluded)}
+submodules = {'dotbot', 'dotbot-snap', 'dotbot-sudo'}
+paths = {
+    item for item in tracked + untracked
+    if item and item not in submodules and not (set(Path(item).parts) & excluded)
+}
+for module in submodules:
+    module_root = root / module
+    if module_root.is_dir():
+        files = subprocess.check_output(
+            ['git', '-C', str(module_root), 'ls-files', '-z']
+        ).decode().split('\0')
+        paths.update(f'{module}/{item}' for item in files if item)
 with tarfile.open(destination, 'w:gz') as archive:
     for relative in sorted(paths):
         source = root / relative
