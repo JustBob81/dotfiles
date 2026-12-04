@@ -138,7 +138,7 @@
     that:
       - not laptop_clipboard_wrapper_stats.results[wrapper_index].stat.exists or
         laptop_clipboard_wrapper_stats.results[wrapper_index].stat.checksum ==
-        lookup('ansible.builtin.file', playbook_dir ~ '/../tooling/' ~ item) | hash('sha256')
+        lookup('ansible.builtin.file', playbook_dir ~ '/../tooling/' ~ item, rstrip=False) | hash('sha256')
     fail_msg: >-
       Refusing to replace an existing user-managed {{ item }} command in ~/.local/bin.
   loop:
@@ -159,3 +159,41 @@
   when:
     - laptop_manage_clipboard_tools | default(false) | bool
     - not ansible_check_mode
+
+- name: Inspect the existing Screenshot application entry
+  ansible.builtin.stat:
+    path: "{{ laptop_screenshot_desktop_file }}"
+  register: laptop_screenshot_desktop_stat
+  when: laptop_manage_gnome_screenshot_launcher | default(false) | bool
+
+- name: Read an existing Screenshot application entry
+  ansible.builtin.slurp:
+    src: "{{ laptop_screenshot_desktop_file }}"
+  register: laptop_screenshot_desktop_existing
+  when:
+    - laptop_manage_gnome_screenshot_launcher | default(false) | bool
+    - laptop_screenshot_desktop_stat.stat.exists
+
+- name: Accept the current or known obsolete dotfiles Screenshot launcher
+  ansible.builtin.assert:
+    that:
+      - >-
+        (laptop_screenshot_desktop_existing.content | b64decode == laptop_screenshot_desktop_content) or
+        (
+          (laptop_screenshot_desktop_existing.content | b64decode | regex_search('(?m)^Name=Screenshot$')) is not none and
+          (laptop_screenshot_desktop_existing.content | b64decode | regex_search('(?m)^Exec=.*org\\.gnome\\.Shell\\.Screenshot\\.(InteractiveScreenshot|Screenshot)(\\s|$)')) is not none
+        )
+    fail_msg: >-
+      Refusing to replace an existing user-managed Screenshot launcher at
+      {{ laptop_screenshot_desktop_file }}. Only the known older dotfiles entry
+      that calls GNOME Shell's private Screenshot D-Bus interface can be upgraded.
+  when:
+    - laptop_manage_gnome_screenshot_launcher | default(false) | bool
+    - laptop_screenshot_desktop_stat.stat.exists
+
+- name: Install a searchable launcher for GNOME Shell Screenshot
+  ansible.builtin.copy:
+    dest: "{{ laptop_screenshot_desktop_file }}"
+    content: "{{ laptop_screenshot_desktop_content }}"
+    mode: '0644'
+  when: laptop_manage_gnome_screenshot_launcher | default(false) | bool

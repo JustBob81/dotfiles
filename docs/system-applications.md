@@ -28,7 +28,7 @@ repositories. Package installation remains opt-in.
 | MongoDB | MongoDB Community 9.0 APT repository and `mongodb-org` | MongoDB documents Resolute support for 9.0.4 and newer. The repository is added only when requested and its signing key fingerprint is checked. Installing the server can start `mongod`; existing data is not migrated. |
 | Haskell | Ubuntu `ghc`, `cabal-install`, and `haskell-stack` | Uses the Resolute archive versions. Project-specific compiler versions and packages remain project-managed. |
 | API client | Bruno 4.3.0 from the official GitHub release `.deb`, pinned by SHA256 | Opts into `--install-apps`; no vendor APT repository or Snap publisher is trusted. Version updates require a reviewed version and checksum change. |
-| Launcher | Ulauncher 6.0.0-beta35 from the maintainer's Resolute development PPA | Included by `--install-apps`. The exact beta package is pinned because it is the currently published Resolute build; Ulauncher v6 remains pre-release and its extension API may change. The stable Ulauncher PPA does not currently publish a Resolute package. Existing Albert configuration stays in dotfiles but is not copied into Ulauncher. On GNOME Wayland, the profile assigns Alt+Space to `ulauncher show` through a GNOME custom shortcut. |
+| Launcher | Ulauncher 6.0.0-beta35 from the maintainer's Resolute development PPA | Included by `--install-apps`. The exact beta package is pinned because it is the currently published Resolute build; Ulauncher v6 remains pre-release and its extension API may change. The stable Ulauncher PPA does not currently publish a Resolute package. Existing Albert configuration stays in dotfiles but is not copied into Ulauncher. On GNOME Wayland, the profile assigns Alt+Space to `gapplication launch io.ulauncher.Ulauncher` through a GNOME custom shortcut. |
 | Alternate launcher | Albert | Explicit alternate via `--install-albert`; this replaces Ulauncher for that run. Albert is currently unavailable from its Ubuntu 26.04 OBS endpoint (HTTP 404), and the profile fails closed without adding its source or installing a package built for another Ubuntu release. Existing settings and web-search declarations remain preserved for when a supported Resolute package source is available. |
 | Google Cloud CLI | Official `google-cloud-cli` Snap | Optional and independent of Kubernetes. Google sign-in and account configuration remain manual. |
 
@@ -76,7 +76,11 @@ monitor-specific window coordinates. Albert also stores the input history
 locally when its window closes; that runtime data is not part of dotfiles.
 
 On GNOME Wayland, the launcher shortcut is owned by GNOME. Ansible configures
-Alt+Space to run `ulauncher show` when the default Ulauncher choice is selected.
+Alt+Space to run `gapplication launch io.ulauncher.Ulauncher` when the default
+Ulauncher choice is selected. This activates Ulauncher through its desktop
+application ID even when it is not already running. The helper can adopt the
+known Ulauncher-created Ctrl+Space binding and move it to Alt+Space; other
+custom bindings remain protected.
 If provisioning runs without the logged-in session bus, run
 `./tooling/launcher-gnome-shortcut.py --launcher ulauncher --apply` from a GNOME
 terminal. The helper preserves unrelated custom shortcuts and refuses to take
@@ -84,6 +88,15 @@ Alt+Space if another custom shortcut already uses it. Ubuntu's GNOME default
 assigns `Alt+Space` to the window menu, so the helper removes only that default
 binding. If a supported Albert package becomes available, its optional setup
 uses the same helper with `--launcher albert`.
+
+The full-recreation profile also creates a user-scoped `Screenshot` application
+entry that opens GNOME's interactive screenshot UI through the XDG Desktop
+Portal. The portal mediates the request with GNOME Shell; calling Shell's
+internal screenshot D-Bus method directly is denied to ordinary applications.
+This keeps the built-in Resolute capture tool searchable in Ulauncher without
+installing the legacy standalone `gnome-screenshot` package. The launcher uses
+the small `tooling/gnome_screenshot_portal.py` client and the desktop package
+group installs its `python3-gi` dependency.
 GNOME custom-shortcut management is described in the [GNOME keyboard
 guide](https://help.gnome.org/gnome-help/keyboard-shortcuts-set.html), and
 Albert documents the Wayland limitation in its [FAQ](https://albertlauncher.github.io/faq/).

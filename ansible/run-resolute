@@ -134,6 +134,7 @@ json.dump({
     'laptop_manage_parabolic': apps,
     'laptop_manage_additional_apps': extras, 'laptop_manage_calibre': extras,
     'laptop_manage_gnome_appearance': apps,
+    'laptop_manage_gnome_screenshot_launcher': apps,
     'laptop_manage_mongodb': mongo, 'laptop_manage_google_cloud': cloud,
     'ansible_python_interpreter': python, 'laptop_manage_emacs': enabled(emacs),
     'laptop_manage_lastpass_extension': apps or enabled(lastpass),

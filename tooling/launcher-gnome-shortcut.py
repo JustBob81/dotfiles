@@ -23,8 +23,9 @@ LAUNCHER_COMMAND = "sh -c 'albert toggle'"
 LAUNCHER_NAME = "Albert launcher"
 LAUNCHER_OPTIONS = {
     "albert": ("Albert launcher", "sh -c 'albert toggle'"),
-    "ulauncher": ("Ulauncher", "ulauncher show"),
+    "ulauncher": ("Show Ulauncher", "gapplication launch io.ulauncher.Ulauncher"),
 }
+LAUNCHER = "albert"
 
 
 class ShortcutError(RuntimeError):
@@ -90,7 +91,7 @@ def shortcut_conflicts_with_system() -> list[str]:
     return conflicts
 
 
-def plan() -> tuple[list[str], list[str], list[str]]:
+def plan() -> tuple[list[str], list[str], list[str] | None]:
     current_paths = parse_variant(value(MEDIA_KEYS, "custom-keybindings"))
     if not isinstance(current_paths, list) or not all(isinstance(path, str) for path in current_paths):
         raise ShortcutError("GNOME custom-keybindings is not a string array; preserving it")
@@ -112,10 +113,23 @@ def plan() -> tuple[list[str], list[str], list[str]]:
         binding = parse_variant(value(CUSTOM_SCHEMA, "binding", CUSTOM_PATH))
         command = parse_variant(value(CUSTOM_SCHEMA, "command", CUSTOM_PATH))
         name = parse_variant(value(CUSTOM_SCHEMA, "name", CUSTOM_PATH))
-        if (binding, command, name) != (LAUNCHER_BINDING, LAUNCHER_COMMAND, LAUNCHER_NAME):
+        current = (name, command, binding)
+        desired = (LAUNCHER_NAME, LAUNCHER_COMMAND, LAUNCHER_BINDING)
+        known_ulauncher_default = (
+            LAUNCHER_NAME,
+            LAUNCHER_COMMAND,
+            "<Primary>space",
+        )
+        if current == desired:
+            set_custom_values: list[str] = []
+        elif LAUNCHER == "ulauncher" and current == known_ulauncher_default:
+            # Ulauncher creates this GNOME binding with Ctrl+Space by default.
+            # Reuse that exact known Ulauncher-owned entry for the declared
+            # Alt+Space preference while preserving its working launch command.
+            set_custom_values = ["binding"]
+        else:
             raise ShortcutError(f"The reserved GNOME shortcut path is already customized: {CUSTOM_PATH}")
         next_paths = list(current_paths)
-        set_custom_values: list[str] = []
     else:
         existing = {
             key: parse_variant(value(CUSTOM_SCHEMA, key, CUSTOM_PATH))
@@ -128,15 +142,19 @@ def plan() -> tuple[list[str], list[str], list[str]]:
         next_paths = [*current_paths, CUSTOM_PATH]
         set_custom_values = ["name", "command", "binding"]
 
-    menu_bindings = parse_variant(value(ACTIVATE_MENU_SCHEMA, ACTIVATE_MENU_KEY))
-    if not isinstance(menu_bindings, list) or not all(isinstance(item, str) for item in menu_bindings):
-        raise ShortcutError("GNOME's window-menu shortcut is not a string array; preserving it")
-    next_menu_bindings = [item for item in menu_bindings if item != LAUNCHER_BINDING]
+    menu_keys = gsettings("list-keys", ACTIVATE_MENU_SCHEMA).splitlines()
+    if ACTIVATE_MENU_KEY in menu_keys:
+        menu_bindings = parse_variant(value(ACTIVATE_MENU_SCHEMA, ACTIVATE_MENU_KEY))
+        if not isinstance(menu_bindings, list) or not all(isinstance(item, str) for item in menu_bindings):
+            raise ShortcutError("GNOME's window-menu shortcut is not a string array; preserving it")
+        next_menu_bindings = [item for item in menu_bindings if item != LAUNCHER_BINDING]
+    else:
+        menu_bindings = next_menu_bindings = None
 
     actions = [f"set GNOME shortcut {CUSTOM_PATH} to Alt+Space for {LAUNCHER_NAME}"] if set_custom_values else []
     if next_paths != current_paths:
         actions.append("add launcher shortcut path while preserving existing GNOME shortcuts")
-    if next_menu_bindings != menu_bindings:
+    if menu_bindings is not None and next_menu_bindings != menu_bindings:
         actions.append("free Alt+Space by removing it from the GNOME window-menu binding")
     return actions, next_paths, next_menu_bindings
 
@@ -148,8 +166,9 @@ def main() -> int:
     mode.add_argument("--check", action="store_true", help="report planned changes only")
     mode.add_argument("--apply", action="store_true", help="apply the GNOME shortcut")
     args = parser.parse_args()
-    global CUSTOM_PATH, LAUNCHER_COMMAND, LAUNCHER_NAME
+    global CUSTOM_PATH, LAUNCHER, LAUNCHER_COMMAND, LAUNCHER_NAME
     LAUNCHER_NAME, LAUNCHER_COMMAND = LAUNCHER_OPTIONS[args.launcher]
+    LAUNCHER = args.launcher
     CUSTOM_PATH = CUSTOM_PATH_TEMPLATE.format(launcher=args.launcher)
 
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "")
@@ -179,8 +198,12 @@ def main() -> int:
                     gsettings("set", f"{CUSTOM_SCHEMA}:{CUSTOM_PATH}", key, variant_string(setting))
             if "add launcher shortcut path while preserving existing GNOME shortcuts" in actions:
                 gsettings("set", MEDIA_KEYS, "custom-keybindings", variant_string_array(next_paths))
-            current_menu = parse_variant(value(ACTIVATE_MENU_SCHEMA, ACTIVATE_MENU_KEY))
-            if current_menu != next_menu_bindings:
+            current_menu = (
+                parse_variant(value(ACTIVATE_MENU_SCHEMA, ACTIVATE_MENU_KEY))
+                if ACTIVATE_MENU_KEY in gsettings("list-keys", ACTIVATE_MENU_SCHEMA).splitlines()
+                else None
+            )
+            if current_menu is not None and current_menu != next_menu_bindings:
                 gsettings("set", ACTIVATE_MENU_SCHEMA, ACTIVATE_MENU_KEY, variant_string_array(next_menu_bindings))
 
         print(json.dumps({"changed": bool(actions), "planned_changes": actions, "applied": bool(args.apply and actions)}))

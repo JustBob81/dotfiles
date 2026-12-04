@@ -36,6 +36,7 @@
         - haskell-stack
       desktop:
         - flatpak
+        - python3-gi
         - pandoc
         - latexmk
         - texlive-fonts-recommended
@@ -99,6 +100,7 @@
     laptop_manage_additional_apps: false
     laptop_manage_calibre: false
     laptop_manage_gnome_appearance: false
+    laptop_manage_gnome_screenshot_launcher: false
     laptop_manage_zoom: false
     laptop_manage_idrive: false
     laptop_manage_clipboard_tools: false
@@ -109,6 +111,18 @@
     laptop_calibre_install_dir: "{{ laptop_calibre_install_root }}/{{ laptop_application_packages.calibre.version }}"
     laptop_calibre_launcher: "{{ ansible_facts['env']['HOME'] }}/.local/bin/calibre"
     laptop_calibre_desktop_file: "{{ ansible_facts['env']['HOME'] }}/.local/share/applications/calibre.desktop"
+    laptop_screenshot_desktop_file: "{{ ansible_facts['env']['HOME'] }}/.local/share/applications/dotfiles-screenshot.desktop"
+    laptop_screenshot_desktop_content: |
+      [Desktop Entry]
+      Type=Application
+      Name=Screenshot
+      Comment=Take an interactive screenshot
+      Exec=/usr/bin/python3 "{{ playbook_dir }}/../tooling/gnome_screenshot_portal.py"
+      TryExec=/usr/bin/python3
+      Icon=org.gnome.Screenshot
+      Terminal=false
+      Categories=Utility;
+      Keywords=screenshot;capture;screen;
     laptop_calibre_marker_content: "Managed by dotfiles: Calibre {{ laptop_application_packages.calibre.version }}\n"
     laptop_calibre_desktop_content: |
       [Desktop Entry]
