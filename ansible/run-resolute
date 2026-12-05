@@ -139,6 +139,7 @@ json.dump({
     'ansible_python_interpreter': python, 'laptop_manage_emacs': enabled(emacs),
     'laptop_manage_lastpass_extension': apps or enabled(lastpass),
     'laptop_manage_idrive': enabled(idrive),
+    'laptop_manage_mise': enabled(emacs),
     'laptop_manage_clipboard_tools': clipboard,
     'laptop_manage_caffeine_extension': apps or caffeine,
 }, sys.stdout)

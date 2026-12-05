@@ -21,9 +21,9 @@ No software was installed or removed during this inventory.
 | --- | --- | --- | --- |
 | Python shared CLI tools | Declared Python 3.12.16; pipx 1.17.6; Hatch, PDM, Poetry, pip-tools, Pipenv, python-lsp-server, yamllint | `config/shared-python-tools.json`, `bootstrap-tools`, Ansible audit | Audit reported no changes. |
 | Node | fnm 1.39.0; Node 14.18.3, 16.13.2, 26.13.1 default; pnpm 12.20.0 and declared global CLIs | `config/node-tools.json`, `bootstrap-node-tools`; project `.nvmrc` files found in `~/mywd` | Audit reported no changes. The Codex ACP Node 24.22.2 runtime is separate and declared with Emacs tooling. |
-| Ruby | Mise Ruby 4.0.9 | `config/mise/config.toml`, `bootstrap-ruby-tools` | Declared version is installed. APT RVM 1.29.12 remains installed despite the decision to retire it. |
+| Ruby | Mise 2026.11.4 and Ruby 4.0.9 | `config/mise-tools.json`, `config/mise/config.toml`, `bootstrap-mise-tools`, `bootstrap-ruby-tools` | Shared manager is provisioned before Ruby and Emacs consume it. APT RVM 1.29.12 remains installed despite the decision to retire it. |
 | R | System R 4.4.2; CRAN renv 1.3.1; Rig launcher installed | `config/r-tools.json`, `bootstrap-r-tools`, `docs/r-tools.md` | Audit converges using system-R fallback. `rig list` has no managed R versions because portable Rig R is unsupported on this host's glibc 2.31. |
-| Emacs/Codex/ACP | Emacs 31.1, standalone Codex, Mise, and codex-acp | Dotfiles provisions the separate private `~/.emacs.d` repository; see `docs/emacs-tools.md` | Previously validated in the Resolute VM. |
+| Emacs/Codex/ACP | Emacs 31.1, standalone Codex, and codex-acp; shared Mise | Dotfiles provisions the separate private `~/.emacs.d` repository; see `docs/emacs-tools.md` and `docs/ruby-tools.md` | Previously validated in the Resolute VM. |
 | Firefox LastPass extension | Firefox and managed extension policy | `config/firefox-extensions.json`, enabled with `--install-apps` or separately with `--provision-lastpass` | Extension policy was enabled and manually verified in the Resolute VM; account sign-in and MFA remain manual. |
 
 ## Application decisions and coverage

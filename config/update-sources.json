@@ -23,7 +23,7 @@
     {"name": "Node CLI: yaml-language-server", "provider": "npm", "package": "yaml-language-server", "manifest": "config/node-tools.json", "selector": "global_package_groups.7.0.version"},
     {"name": "Node CLI: yarn", "provider": "npm", "package": "yarn", "manifest": "config/node-tools.json", "selector": "global_package_groups.8.0.version"},
     {"name": "Codex CLI", "provider": "github-release", "repository": "openai/codex", "manifest": "config/emacs-tools.json", "selector": "binaries.codex.version"},
-    {"name": "Mise", "provider": "github-release", "repository": "jdx/mise", "manifest": "config/emacs-tools.json", "selector": "binaries.mise.version"},
+    {"name": "Mise", "provider": "github-release", "repository": "jdx/mise", "manifest": "config/mise-tools.json", "selector": "mise.version"},
     {"name": "Minikube", "provider": "github-release", "repository": "kubernetes/minikube", "manifest": "config/application-packages-resolute.json", "selector": "minikube.version"},
     {"name": "Bruno", "provider": "github-release", "repository": "usebruno/bruno", "manifest": "config/application-packages-resolute.json", "selector": "bruno.version"},
     {"name": "Audacity", "provider": "github-release", "repository": "audacity/audacity", "manifest": "config/application-packages-resolute.json", "selector": "audacity.version"},

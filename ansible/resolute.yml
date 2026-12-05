@@ -107,6 +107,7 @@
     laptop_manage_caffeine_extension: false
     laptop_manage_minikube: false
     laptop_manage_emacs: false
+    laptop_manage_mise: false
     laptop_calibre_install_root: "{{ ansible_facts['env']['HOME'] }}/.local/opt/calibre"
     laptop_calibre_install_dir: "{{ laptop_calibre_install_root }}/{{ laptop_application_packages.calibre.version }}"
     laptop_calibre_launcher: "{{ ansible_facts['env']['HOME'] }}/.local/bin/calibre"
@@ -179,6 +180,8 @@
       tags: [application_tools]
     - role: idrive_tools
       tags: [idrive_tools]
+    - role: mise_tools
+      tags: [mise_tools]
     - role: emacs_tools
       tags: [emacs_tools]
     - role: firefox_extensions

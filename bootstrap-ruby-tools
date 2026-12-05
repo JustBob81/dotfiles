@@ -10,11 +10,6 @@ if [[ $# -gt 1 || ( "$mode" != --check && "$mode" != --apply ) ]]; then
 fi
 
 mise="$HOME/.local/bin/mise"
-if [[ ! -x "$mise" ]]; then
-  printf 'Mise is missing at %s. Provision it with the Emacs tooling bootstrap first.\n' "$mise" >&2
-  exit 1
-fi
-
 ruby_version=$(sed -n 's/^ruby = "\([0-9][0-9.]*\)"$/\1/p' "$config")
 if [[ ! "$ruby_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   printf 'Expected one exact Ruby version in %s\n' "$config" >&2
@@ -28,6 +23,15 @@ export MISE_GLOBAL_CONFIG_FILE="$config"
 if [[ -x "$ruby_bin" ]] && "$ruby_bin" --version | grep -q "ruby $ruby_version"; then
   printf '{"changed":false,"ruby_version":"%s","ruby":"%s"}\n' "$ruby_version" "$ruby_bin"
   exit 0
+fi
+
+if [[ ! -x "$mise" ]]; then
+  if [[ "$mode" == --check ]]; then
+    printf '{"changed":true,"planned_changes":["provision shared Mise before dependent tools","install Ruby %s with Mise"],"ruby":"%s"}\n' "$ruby_version" "$ruby_bin"
+    exit 0
+  fi
+  printf 'Mise is missing at %s. Run ./bootstrap-mise-tools --apply first.\n' "$mise" >&2
+  exit 1
 fi
 
 if [[ "$mode" == --check ]]; then

@@ -167,7 +167,9 @@ and a complete restore still need validation.
 The complete private `~/.emacs.d` checkout and both remotes are now declared in
 `config/emacs-tools.json`. Its sources remain in that repository. The opt-in
 `--provision-emacs` role preserves existing checkouts and provisions standalone
-Codex, Mise, repository-owned links, and the manifest-selected ACP runtime.
+Codex, repository-owned links, and the manifest-selected ACP runtime. Shared Mise
+is independently declared in `config/mise-tools.json` and provisioned before
+Emacs and Ruby consume it.
 The historical emacs-local repository is superseded. See
 [Emacs recovery](emacs-tools.md) for commands, package patch guards, authentication,
 and authenticated ACP validation passed in the Resolute Desktop guest. Agent

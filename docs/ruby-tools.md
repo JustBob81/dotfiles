@@ -1,7 +1,7 @@
 # Ruby version management
 
-Mise replaces RVM for Ruby version selection. The Mise executable is already
-provisioned with the Emacs/Codex tooling. `config/mise/config.toml` is the
+Mise replaces RVM for Ruby version selection. The Mise executable is provisioned
+independently of Ruby and Emacs/Codex. `config/mise/config.toml` is the
 tracked global policy: it selects Ruby 4.0.9 outside projects, recognizes
 project `.ruby-version` files and Ruby versions declared in Gemfiles, and turns
 off automatic installs. Directory changes never download runtimes.
@@ -15,6 +15,8 @@ its compatible no-YJIT build. See [Mise's Ruby documentation](https://mise.jdx.d
 Audit and install explicitly:
 
 ```sh
+./bootstrap-mise-tools
+./bootstrap-mise-tools --apply
 ./bootstrap-ruby-tools
 ./bootstrap-ruby-tools --apply
 ```

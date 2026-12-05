@@ -85,16 +85,15 @@ def load_policy(path):
                            'classic': True, 'last_verified_version': '31.1'}:
         raise ValueError('Review Emacs installation policy before changing it')
     for name, entry in policy['binaries'].items():
-        prefixes = {'codex': 'https://github.com/openai/codex/releases/download/',
-                    'mise': 'https://github.com/jdx/mise/releases/download/'}
+        prefixes = {'codex': 'https://github.com/openai/codex/releases/download/'}
         if name not in prefixes or not entry['url'].startswith(prefixes[name]):
             raise ValueError('Unreviewed binary release source')
         if not re.fullmatch('[a-f0-9]{64}', entry['binary_sha256']):
             raise ValueError('A pinned executable digest is required')
         if not re.fullmatch(r'\d+\.\d+\.\d+', entry['version']):
             raise ValueError('A pinned binary version is required')
-    if set(policy['binaries']) != {'codex', 'mise'}:
-        raise ValueError('Codex and Mise declarations are required')
+    if set(policy['binaries']) != {'codex'}:
+        raise ValueError('The standalone Emacs policy must declare Codex only')
     codex = policy['binaries']['codex']
     if not re.fullmatch('[a-f0-9]{64}', codex['archive_sha256']):
         raise ValueError('A pinned complete Codex archive digest is required')
@@ -349,7 +348,11 @@ class EmacsTools:
                         continue
                 if not destination.is_symlink() or destination.resolve() != source.resolve():
                     changes.append('link ' + str(destination))
-            if versions and installed.get('mise') and not self.runtime_installed(versions):
+            mise = self.bin / 'mise'
+            mise_ready = mise.is_file() and command([mise, '--version'], check=False).returncode == 0
+            if not mise_ready:
+                changes.append('require shared Mise from bootstrap-mise-tools for the ACP runtime')
+            elif versions and not self.runtime_installed(versions):
                 changes.append('install manifest-selected Node and ACP adapter with isolated Mise')
             package = self.package_state(snap)
             if package['status'] in ['missing', 'patch-needed', 'compile-needed']:
@@ -453,8 +456,10 @@ class EmacsTools:
         inspected = self.audit()
         if inspected['conflicts']:
             raise ValueError('Checkout preflight failed:\n' + '\n'.join(inspected['conflicts']))
-        for name in ['codex', 'mise']:
-            self.ensure_binary(name)
+        self.ensure_binary('codex')
+        mise = self.bin / 'mise'
+        if not mise.is_file():
+            raise ValueError('Shared Mise is missing; run ./bootstrap-mise-tools --apply first')
         command(['/usr/bin/python3', 'tools/install-local.py'], cwd=self.checkout)
         versions = read_versions(self.checkout / self.policy['adapter_manifest'])
         if not self.runtime_installed(versions):

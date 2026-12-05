@@ -38,6 +38,7 @@ laptop_manage_shared_tools: false
 
 # Full personal emacs.d provisioning is separate from Python shared tools.
 laptop_manage_emacs: false
+laptop_manage_mise: false
 
 # Install LastPass into Firefox using a removable managed extension policy.
 # Sign-in and MFA are always manual.

@@ -42,6 +42,8 @@
       tags: [packages]
     - role: shared_tools
       tags: [shared_tools]
+    - role: mise_tools
+      tags: [mise_tools]
     - role: emacs_tools
       tags: [emacs_tools]
     - role: firefox_extensions

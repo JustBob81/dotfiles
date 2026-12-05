@@ -1,0 +1,39 @@
+---
+- name: Audit shared Mise without installing
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - "{{ playbook_dir }}/../bootstrap-mise-tools"
+  become: false
+  check_mode: false
+  changed_when: false
+  register: laptop_mise_audit
+  when: laptop_manage_mise | bool
+
+- name: Refuse a conflicting shared Mise executable
+  ansible.builtin.assert:
+    that:
+      - (laptop_mise_audit.stdout | from_json).conflicts | length == 0
+    fail_msg: Resolve the Mise conflict manually; the existing executable was preserved.
+  when: laptop_manage_mise | bool
+
+- name: Preview shared Mise provisioning
+  ansible.builtin.debug:
+    msg: "{{ (laptop_mise_audit.stdout | from_json).changes }}"
+  changed_when: (laptop_mise_audit.stdout | from_json).changes | length > 0
+  when:
+    - laptop_manage_mise | bool
+    - ansible_check_mode
+
+- name: Provision shared Mise before dependent runtimes
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - "{{ playbook_dir }}/../bootstrap-mise-tools"
+      - --apply
+  become: false
+  register: laptop_mise_apply
+  changed_when: (laptop_mise_apply.stdout | from_json).changed | bool
+  when:
+    - laptop_manage_mise | bool
+    - not ansible_check_mode

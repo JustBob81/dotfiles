@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Audit or provision the shared Mise binary."""
+from pathlib import Path
+import runpy
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'tooling'))
+runpy.run_module('mise_tools', run_name='__main__')

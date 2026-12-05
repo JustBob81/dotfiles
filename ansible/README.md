@@ -27,7 +27,9 @@ selected desktop, developer, backup, and user-tool setup:
 
 Full Recreation includes all five supported shared Python project tools
 (Hatch, PDM, Poetry, Pipenv, and pip-tools), plus the declared Node, Ruby, and R
-tool bootstraps. It also provisions the selected applications, Caffeine GNOME
+tool bootstraps. Shared Mise is audited and provisioned in the Ansible play
+before the Emacs/Codex ACP runtime; Ruby consumes the same shared installation
+after the play. It also provisions the selected applications, Caffeine GNOME
 extension, Foot, modern CLI tools, and Wayland clipboard piping. Google Cloud,
 MongoDB, and Albert remain explicit choices. The existing individual flags
 remain available and can be combined with a profile. `just resolute-full-check`
@@ -260,8 +262,10 @@ installs them and sets the outside-project default to the reviewed latest LTS.
 The manifest pins Node 26.13.1 until a later LTS update is reviewed. The
 existing `.nvmrc` pins are preserved. See [Node.js tooling](../docs/node-tools.md).
 
-Ruby uses the Mise binary already installed for Emacs/Codex tooling. Its tracked
-global policy selects Ruby 4.0.9, recognizes project `.ruby-version` and
+Mise is a shared prerequisite for Ruby and Emacs/Codex. The Resolute profile
+audits and provisions it before the Emacs role; its pinned release and checksum
+live in `config/mise-tools.json`. Its tracked global policy selects Ruby 4.0.9,
+recognizes project `.ruby-version` and
 Gemfile versions, and disables automatic installs. Run
 `./bootstrap-ruby-tools` to audit and `./bootstrap-ruby-tools --apply` to
 install. RVM startup hooks are retired while `~/.rvm` remains as a local

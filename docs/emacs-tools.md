@@ -39,8 +39,9 @@ cat ~/.ssh/id_ed25519.pub
 ssh -T git@github.com
 ```
 
-After GitHub confirms the deploy key has access, run `./bootstrap-emacs --apply`
-or the Ansible `--provision-emacs` path. The private key is only needed to clone
+After GitHub confirms the deploy key has access, run `./bootstrap-mise-tools --apply`
+before a direct `./bootstrap-emacs --apply`, or use the Ansible `--provision-emacs`
+path, which provisions Mise first. The private key is only needed to clone
 the repository; remove the temporary deploy key from GitHub and the private key
 from the guest after cloning if no further remote access is needed. Keep the VM
 disk private while it contains the private Emacs checkout.
@@ -69,11 +70,11 @@ missing. Snap service availability is required on a fresh machine.
 Standalone Codex 0.167.0 is exposed at `~/.local/bin/codex`, independently of
 NVM and system Node. Fresh provisioning downloads the complete native release
 package, including its helper binaries and sandbox resources, verifies the pinned
-archive and executable SHA-256, and keeps the layout intact. Mise 2026.11.4 is
-exposed at `~/.local/bin/mise`; its extracted executable is checked against the
-SHA-256 recorded from the working installation. Managed downloads live under
-`$XDG_DATA_HOME/emacs-tools` (default `~/.local/share/emacs-tools`). Existing matching
-installations retain their current locations. The Codex archive checksum was
+archive and executable SHA-256, and keeps the layout intact. Shared Mise is
+provisioned independently by `bootstrap-mise-tools` and consumed here for the ACP
+runtime. Managed Codex downloads live under `$XDG_DATA_HOME/emacs-tools` (default
+`~/.local/share/emacs-tools`). Existing matching installations retain their current
+locations. The Codex archive checksum was
 checked against the release asset metadata; these pins require explicit review
 when updating versions.
 
