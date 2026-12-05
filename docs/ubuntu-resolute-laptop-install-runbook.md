@@ -1,0 +1,120 @@
+# Ubuntu Resolute laptop installation runbook
+
+This runbook is for replacing Ubuntu 20.04 Focal on the Dell XPS 13 9380 with
+Ubuntu 26.04 Resolute. It assumes a **fresh installation that erases the
+internal drive**, followed by the declarative Full Recreation profile. It is
+not an in-place release upgrade. The live-boot hardware gate and verified data
+recovery gates must pass before starting the destructive installation.
+
+The physical install uses Ubuntu's interactive Desktop installer. A human must
+verify the target disk and enter the disk passphrase; OS installation choices
+are recorded here, while post-install software configuration is managed by
+dotfiles. Ubuntu also supports importing autoinstall configuration, but this
+single-laptop process does not use it. See the [Ubuntu Desktop installation
+guide](https://ubuntu.com/desktop/docs/en/26.04/tutorial/install-ubuntu-desktop/).
+
+## Gate: ready to erase Focal
+
+Do not start the installation until every applicable item is confirmed:
+
+- Boot the current Resolute live USB on the XPS and record Wi-Fi, graphics,
+  display scaling, audio, webcam, fingerprint reader, suspend/resume, USB-C/dock,
+  external display, battery, and firmware behavior. Stop if a required device
+  does not work or the machine cannot resume reliably.
+- Connect AC power. Verify the installer USB and its Ubuntu-published checksum.
+- Run `idrive-backup-health`; the latest backup must be recent and successful.
+  Restore a representative current file and an older version to a temporary
+  location, then inspect both. The health command checks local logs only.
+- Confirm that the intended personal data is selected for backup, including
+  `~/my_documents`, `~/mywd/waterRA`, and other files chosen for retention.
+  Check exclusions and failure counts in the IDrive client and web account.
+- If archiving `Backup_HDD0_20150629_2134` in IDrive Cloud Drive, wait for the
+  upload to finish and verify every segment and the total size. Download/restore
+  the complete segmented archive before deleting its local copy. Cloud Drive
+  sync is separate from the computer backup; see [`idrive-backups.md`](idrive-backups.md).
+- Confirm independent recovery of LastPass/MFA, IDrive login/MFA and encryption
+  key, GitHub access, GPG signing/decryption material, and any needed
+  `~/.authinfo.gpg` ciphertext. Follow [`credential-recovery.md`](credential-recovery.md).
+  Never put secrets in this repository, the installer USB, or a VM seed.
+- Keep the current Focal installation and its IDrive backup/device available
+  until Resolute has completed a backup and a restore test.
+
+## Installer decisions
+
+Use the following choices on the physical laptop:
+
+| Installer prompt | Decision |
+| --- | --- |
+| Installation type | Interactive installation; follow this checklist. |
+| Software selection | Default. Install additional applications through dotfiles afterward. |
+| Third-party software | Enable third-party drivers and media-format support. |
+| Network and updates | Connect to trusted Wi-Fi during installation; accept installer updates if offered. After first boot, use the documented update workflow as well. |
+| Target and layout | Guided **Erase disk and install Ubuntu**. Before confirming, verify the selected device is the internal XPS drive by its displayed model and capacity. Do not select manual partitioning unless the live-boot review identifies a concrete need. |
+| Encryption | Enable passphrase-based full-disk encryption. Do not choose TPM-backed encryption for this migration. Create a unique passphrase and store its recovery copy in a secure place outside the laptop. You will need it at boot. |
+| User | Keep Linux username `bobo51881`. Choose a strong account password distinct from the disk passphrase; enter it interactively and do not record it here. |
+| Hostname | Keep `justbob81-XPS-13-9380`. |
+| Login | Require the account password; do not enable automatic login. |
+| Timezone | America/New_York. |
+| Location services | Leave disabled initially; enable later only if needed. |
+| System-information sharing | Decline optional sharing. |
+
+Review the install summary before committing the disk changes. The selected
+target must be the internal drive, not the USB installer. The VM's 40 GiB disk
+is only for testing and is not a capacity reference for the laptop.
+
+## After first boot
+
+1. Unlock the encrypted drive with the new passphrase. Sign in as
+   `bobo51881`, confirm the hostname, network, and core hardware, and verify:
+
+   ```sh
+   grep -Fx 'VERSION_CODENAME=resolute' /etc/os-release
+   ```
+2. Review Ubuntu Pro status. If the existing subscription is available, attach
+   it to the physical laptop and verify with `pro status`; do not attach the
+   disposable VM to the account.
+3. Establish laptop-specific GitHub SSH access before cloning private repos:
+   create a new SSH key, register its public key with GitHub, and verify
+   `ssh -T git@github.com`. Do not copy private keys through the dotfiles repo.
+4. Clone the repository and create the declared setup:
+
+   ```sh
+   git clone git@github.com:JustBob81/dotfiles.git ~/.dotfiles
+   cd ~/.dotfiles
+   ./install
+   ```
+
+   Review Dotbot output. Existing managed shell startup files are preserved in
+   a dated backup before links are made. Inspect any other conflicts rather
+   than forcing them.
+5. Install Hatch and direnv as described in [`../ansible/README.md`](../ansible/README.md),
+   then run:
+
+   ```sh
+   ./ansible/bootstrap-resolute
+   direnv allow
+   ./ansible/run-resolute --syntax-check
+   ./ansible/run-resolute --check --profile full-recreation
+   ```
+
+   Review the check output. Apply the profile with
+   `./ansible/run-resolute --apply --profile full-recreation`, then repeat the
+   same apply and confirm it converges with `changed=0`. MongoDB, Google Cloud,
+   and Albert are separate opt-ins; only add their flags if still wanted.
+   Complete IDrive and other account sign-ins manually.
+6. Run `./update-check`, review the proposed updates, and use `./upgrade` when
+   ready. Restore personal files from verified backups only after checking the
+   destination and available space. Recreate WaterRA from its source and
+   project lockfile; do not restore old virtual environments as authoritative.
+7. Configure the Resolute IDrive client as documented in
+   [`idrive-backups.md`](idrive-backups.md). Keep the old IDrive device/backup
+   until the new client completes a backup and representative current and
+   historical files have been restored and checked.
+
+## Validation record
+
+Record the installer ISO version/checksum, date, selected disk model/capacity,
+encryption mode (never the passphrase), hardware checks, backup/restore results,
+dotfiles commit, profile outputs, and any unresolved manual steps. Do not store
+passwords, passphrases, private keys, account tokens, or decrypted authinfo in
+this runbook. Update this document if the installer choices or profile change.

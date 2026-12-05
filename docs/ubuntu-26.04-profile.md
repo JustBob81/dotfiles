@@ -36,6 +36,11 @@ Focal entry point remains the default. The profile passed a clean Ubuntu 26.04.1
 Server replay and an interactive Desktop install; physical laptop hardware is a
 separate pending check.
 
+The eventual Focal-to-Resolute laptop replacement is covered by the
+[`Ubuntu laptop installation runbook`](ubuntu-resolute-laptop-install-runbook.md).
+It records the interactive installer decisions and gates disk erasure on live
+hardware validation and verified data and credential recovery.
+
 The clean VM runner is `ansible/vm-resolute/run`. It verifies signed Ubuntu cloud
 image checksums, bootstraps Ansible Core 2.21.6 in `.hatch-resolute`, then runs
 syntax check, check mode, and two package applications on a fresh virtual disk.
