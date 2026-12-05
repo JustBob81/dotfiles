@@ -185,7 +185,9 @@ the VM replay. A real laptop should use a Git clone for history and future
 updates. The seed does not automatically run `./install`; review its output
 when you run it yourself. `./install` moves pre-existing shell startup files it
 manages into `~/.local/share/dotfiles-tools/backups/dotfiles-shell-startup/`
-before linking; review other Dotbot conflicts manually.
+before linking; review other Dotbot conflicts manually. To verify this safely
+without changing the test account's files, run `./verify-dotfiles-install` from
+the extracted snapshot; it uses a temporary home directory.
 If the installer asks to remove its medium, run
 `./ansible/vm-desktop-resolute/eject-installer EVIDENCE_DIRECTORY` from the host.
 The host-side `stop EVIDENCE_DIRECTORY` and `start-installed EVIDENCE_DIRECTORY`

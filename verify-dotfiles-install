@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+if [[ -e "${root}/.git" ]]; then
+  printf '%s\n' 'Run this from the VM seed snapshot (without .git) to verify offline install mode.' >&2
+  exit 2
+fi
+if [[ ! -x "${root}/dotbot/bin/dotbot" ]]; then
+  printf '%s\n' 'Dotbot is missing from this snapshot; refresh the DOTFILES seed first.' >&2
+  exit 1
+fi
+
+test_home=$(mktemp -d)
+trap 'rm -rf -- "$test_home"' EXIT
+shell_links=(
+  ".profile:profile" ".bash_profile:bash_profile" ".bashrc:bashrc" ".bash_logout:bash_logout"
+  ".zshrc:zshrc" ".zshenv:zshenv" ".zprofile:zprofile" ".zlogin:zlogin" ".zlogout:zlogout"
+)
+for link in "${shell_links[@]}"; do
+  destination_name="${link%%:*}"
+  printf 'migration backup test: %s\n' "${destination_name}" > "${test_home}/${destination_name}"
+done
+
+HOME="${test_home}" XDG_DATA_HOME="${test_home}/.local/share" "${root}/install"
+backup_root="${test_home}/.local/share/dotfiles-tools/backups/dotfiles-shell-startup"
+backup_dir=$(find "${backup_root}" -mindepth 1 -maxdepth 1 -type d -print -quit)
+[[ -n "${backup_dir}" ]] || { printf '%s\n' 'No shell startup backup directory was created.' >&2; exit 1; }
+
+for link in "${shell_links[@]}"; do
+  destination_name="${link%%:*}"
+  source_name="${link#*:}"
+  [[ -f "${backup_dir}/${destination_name}" ]] || {
+    printf 'Missing preserved file: %s\n' "${backup_dir}/${destination_name}" >&2
+    exit 1
+  }
+  [[ -L "${test_home}/${destination_name}" ]] || {
+    printf 'Dotbot did not create the link: %s\n' "${test_home}/${destination_name}" >&2
+    exit 1
+  }
+  [[ "$(readlink -f "${test_home}/${destination_name}")" == "${root}/${source_name}" ]] || {
+    printf 'Unexpected link target for %s\n' "${destination_name}" >&2
+    exit 1
+  }
+done
+
+printf 'PASS: offline Dotbot install backed up and linked all %s shell startup files.\n' "${#shell_links[@]}"

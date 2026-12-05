@@ -20,9 +20,9 @@ fi
 # Preserve existing shell startup files before Dotbot links the declared ones.
 # Keep this narrowly scoped: other conflicting user files still stop for review.
 backup_root="${XDG_DATA_HOME:-${HOME}/.local/share}/dotfiles-tools/backups/dotfiles-shell-startup"
-backup_paths=(
-  "${HOME}/.profile" "${HOME}/.bash_profile" "${HOME}/.bashrc" "${HOME}/.bash_logout"
-  "${HOME}/.zshrc" "${HOME}/.zshenv" "${HOME}/.zprofile" "${HOME}/.zlogin" "${HOME}/.zlogout"
+shell_links=(
+  ".profile:profile" ".bash_profile:bash_profile" ".bashrc:bashrc" ".bash_logout:bash_logout"
+  ".zshrc:zshrc" ".zshenv:zshenv" ".zprofile:zprofile" ".zlogin:zlogin" ".zlogout:zlogout"
 )
 backup_tag="$(date -u +%Y%m%dT%H%M%SZ)"
 backup_dir="${backup_root}/${backup_tag}"
@@ -32,9 +32,12 @@ while [[ -e "${backup_dir}" ]]; do
   backup_suffix=$((backup_suffix + 1))
 done
 
-for path in "${backup_paths[@]}"; do
+for link in "${shell_links[@]}"; do
+  destination_name="${link%%:*}"
+  source_name="${link#*:}"
+  path="${HOME}/${destination_name}"
   [[ -e "${path}" || -L "${path}" ]] || continue
-  source="${BASEDIR}/$(basename "${path#${HOME}/}")"
+  source="${BASEDIR}/${source_name}"
   [[ -e "${source}" ]] || continue
   if [[ -L "${path}" && "$(readlink -f "${path}" 2>/dev/null || true)" == "$(readlink -f "${source}")" ]]; then
     continue

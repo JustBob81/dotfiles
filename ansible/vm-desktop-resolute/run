@@ -89,6 +89,7 @@ allowed_untracked = {
     'tooling/disable-rvm-shell.sh', 'tooling/r_tools.py',
     'tooling/launcher-gnome-shortcut.py',
     'tooling/gnome_screenshot_portal.py',
+    'verify-dotfiles-install',
 }
 unexpected = {item for item in untracked if item and item not in allowed_untracked}
 if unexpected:

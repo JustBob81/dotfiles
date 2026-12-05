@@ -59,6 +59,8 @@ snapshot without `.git` metadata. The seed builder includes the pinned Dotbot
 and plugin source trees, and `./install` uses those files without trying to
 fetch submodules. A real laptop should still use a Git clone so repository
 history, branch operations, and future pulls are available.
+From the VM snapshot, run `./verify-dotfiles-install` to confirm offline Dotbot
+setup and shell-file backup/link behavior in a temporary home directory.
 
 ## Validation status
 

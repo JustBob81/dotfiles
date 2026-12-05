@@ -58,6 +58,7 @@ allowed_untracked = {
     'ansible/roles/firefox_extensions/tasks/main.yml',
     'config/firefox-extensions.json',
     'tooling/gnome_screenshot_portal.py',
+    'verify-dotfiles-install',
     'ansible/roles/application_tools/tasks/main.yml',
     'config/albert/albert.conf', 'config/albert/websearch-engines.json',
     'config/application-packages-resolute.json',
