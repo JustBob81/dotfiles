@@ -118,3 +118,23 @@ encryption mode (never the passphrase), hardware checks, backup/restore results,
 dotfiles commit, profile outputs, and any unresolved manual steps. Do not store
 passwords, passphrases, private keys, account tokens, or decrypted authinfo in
 this runbook. Update this document if the installer choices or profile change.
+
+### Disposable Desktop VM: offline shell migration — 2026-12-05
+
+- Evidence directory: `~/.emacs.d/var/vm-desktop-resolute-20261205-190924`.
+- Dotfiles source revision: `ee5f04944e9e919dbad8a1378b4357a0f037b026`, with local
+  shell-migration changes. Seed archive SHA-256:
+  `e8e0ff0049b675ec6d95d8e4b81a77e5705c1e8ae56a7da8951890a329b0ab80`.
+- `./verify-dotfiles-install` passed: offline Dotbot install backed up and linked
+  all nine managed shell startup files in a temporary home.
+- Actual `./install` completed in the guest. It preserved the pre-existing
+  `.profile`, `.bashrc`, and `.bash_logout` in the dated backup directory and
+  created the declared shell links.
+- The initial package apply stopped because the VM sudo password was entered
+  incorrectly. After correcting authentication, the explicit package apply
+  succeeded; the repeat recap was `ok=27 changed=0 failed=0 skipped=213`.
+- After reboot, `ps -p $$ -o comm=` reported `zsh` and the account's configured
+  shell was `/usr/bin/zsh`.
+- This validates the seed install and shell migration on a disposable Resolute
+  VM. It does not validate the physical XPS hardware, full application-bundle
+  replay, or personal-data restore.
