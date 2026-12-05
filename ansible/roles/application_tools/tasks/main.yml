@@ -256,7 +256,7 @@
   when:
     - laptop_manage_additional_apps | default(false) | bool
     - laptop_picard_origin is defined
-    - laptop_picard_origin.rc == 0
+    - laptop_picard_origin.get('rc', 1) == 0
 
 - name: Preview missing MusicBrainz Picard installation
   ansible.builtin.debug:
@@ -266,8 +266,7 @@
     - ansible_check_mode
     - laptop_manage_additional_apps | default(false) | bool
     - laptop_picard_origin is defined
-    - laptop_picard_origin.rc is defined
-    - laptop_picard_origin.rc != 0
+    - laptop_picard_origin.get('rc', 1) != 0
 
 - name: Install MusicBrainz Picard from Flathub stable
   ansible.builtin.command:
@@ -288,8 +287,7 @@
     - not ansible_check_mode
     - laptop_manage_additional_apps | default(false) | bool
     - laptop_picard_origin is defined
-    - laptop_picard_origin.rc is defined
-    - laptop_picard_origin.rc != 0
+    - laptop_picard_origin.get('rc', 1) != 0
 
 - name: Preview requested Google Chrome installation
   ansible.builtin.debug:
