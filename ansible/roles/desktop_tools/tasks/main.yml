@@ -101,9 +101,24 @@
       - enable
       - "{{ laptop_caffeine_extension.uuid }}"
   changed_when: false
+  register: laptop_caffeine_enable
+  failed_when: >-
+    laptop_caffeine_enable.rc != 0 and
+    'does not exist' not in (laptop_caffeine_enable.stderr | lower)
   when:
     - laptop_manage_caffeine_extension | default(false) | bool
     - not ansible_check_mode
+
+- name: Explain deferred Caffeine activation until GNOME reloads installed extensions
+  ansible.builtin.debug:
+    msg: >-
+      Caffeine files are installed and verified, but the running GNOME Shell has not
+      discovered the new extension yet. Log out and back in, then rerun the apply to
+      enable it.
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - not ansible_check_mode
+    - laptop_caffeine_enable.rc != 0
 
 - name: Report clipboard piping tools in check mode
   ansible.builtin.debug:
