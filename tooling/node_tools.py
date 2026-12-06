@@ -299,7 +299,11 @@ class NodeTools:
         gpg = shutil.which('gpg')
         if not gpg:
             raise RuntimeError('gpg is required to verify the official pnpm installer')
-        with tempfile.TemporaryDirectory(prefix='.pnpm-installer-') as temporary:
+        # Stage beside the final runtime. /tmp may be a separate filesystem,
+        # where rename/replace cannot atomically publish the completed tree.
+        self.pnpm_runtime.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='.pnpm-installer-',
+                                         dir=str(self.pnpm_runtime.parent)) as temporary:
             stage = Path(temporary)
             installer = stage / 'install.sh'
             checksums = stage / 'SHASUMS256.txt'
@@ -346,7 +350,6 @@ class NodeTools:
                 raise RuntimeError('Staged pnpm version did not match the declaration')
             if self.pnpm_runtime.exists():
                 raise RuntimeError('Versioned pnpm runtime already exists; inspect it before replacing')
-            self.pnpm_runtime.parent.mkdir(parents=True, exist_ok=True)
             os.replace(str(staged_home), str(self.pnpm_runtime))
             self.publish_pnpm(self.pnpm_runtime / 'bin/pnpm')
         if self.pnpm_version() != self.policy['pnpm']['version']:
