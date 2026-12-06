@@ -35,6 +35,7 @@ jobs:
         run: |
           mapfile -t scripts < <(
             printf '%s\n' install add_repositories.sh non_package-install.sh .envrc \
+              bootstrap-developer-tools \
               update-check upgrade config/direnv/direnvrc tooling/disable-rvm-shell.sh \
               tooling/pbcopy tooling/pbpaste
             find ansible -type f \( -name '*.sh' -o -name run -o -name run-resolute \
@@ -44,7 +45,7 @@ jobs:
           bash -n "${scripts[@]}"
           shellcheck -x "${scripts[@]}"
           shfmt -d -i 4 tooling/pbcopy tooling/pbpaste
-          python -m compileall -q tooling/release_candidates.py
+          python -m compileall -q tooling/release_candidates.py tooling/developer_tools.py
           python tooling/release_candidates.py --public-only --validate-only
       - name: Check GitHub Actions workflows
         run: |

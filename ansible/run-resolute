@@ -20,6 +20,9 @@ install_clipboard_tools=false
 install_caffeine_extension=false
 install_task_runner=false
 install_validation_tools=false
+install_native_development=false
+install_screenshot_tools=false
+install_developer_cli=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --profile)
@@ -43,7 +46,10 @@ while [[ $# -gt 0 ]]; do
         --install-caffeine-extension) install_caffeine_extension=true ;;
         --install-task-runner) install_task_runner=true ;;
         --install-validation-tools) install_validation_tools=true ;;
-        *) printf 'Unexpected argument. Usage: %s [--check|--apply|--syntax-check] [--profile minimal|full-recreation] [existing feature flags] [--install-cli-enhancements] [--install-foot] [--install-clipboard-tools] [--install-caffeine-extension] [--install-task-runner] [--install-validation-tools]\n' "$0" >&2; exit 2 ;;
+        --install-native-development) install_native_development=true ;;
+        --install-screenshot-tools) install_screenshot_tools=true ;;
+        --install-developer-cli) install_developer_cli=true ;;
+        *) printf '%s\n' "Unexpected argument. Usage: $0 [--check|--apply|--syntax-check] [--profile minimal|full-recreation] [existing feature flags] [--install-cli-enhancements] [--install-native-development] [--install-developer-cli] [--install-screenshot-tools] [--install-foot] [--install-clipboard-tools] [--install-caffeine-extension] [--install-task-runner] [--install-validation-tools]" >&2; exit 2 ;;
     esac
     shift
 done
@@ -64,6 +70,9 @@ case "$profile" in
         install_caffeine_extension=true
         install_task_runner=true
         install_validation_tools=true
+        install_native_development=true
+        install_screenshot_tools=true
+        install_developer_cli=true
         ;;
     *) printf 'Unknown profile: %s (choose minimal or full-recreation)\n' "$profile" >&2; exit 2 ;;
 esac
@@ -93,18 +102,19 @@ if [[ ! -x "$target_python" ]]; then
     exit 1
 fi
 printf 'Resolute profile target interpreter: %s\n' "$target_python" >&2
-extra_vars=$(/usr/bin/python3 - "$install_packages" "$install_apps" "$install_albert" "$install_mongodb" "$install_google_cloud" "$target_python" "$provision_emacs" "$provision_lastpass" "$install_additional_apps" "$provision_idrive" "$install_cli_enhancements" "$install_foot" "$install_clipboard_tools" "$install_caffeine_extension" "$install_task_runner" "$install_validation_tools" <<'PY'
+extra_vars=$(/usr/bin/python3 - "$install_packages" "$install_apps" "$install_albert" "$install_mongodb" "$install_google_cloud" "$target_python" "$provision_emacs" "$provision_lastpass" "$install_additional_apps" "$provision_idrive" "$install_cli_enhancements" "$install_foot" "$install_clipboard_tools" "$install_caffeine_extension" "$install_task_runner" "$install_validation_tools" "$install_native_development" "$install_screenshot_tools" "$install_developer_cli" <<'PY'
 import json
 import sys
 
 (packages, apps, albert, mongo, cloud, python, emacs, lastpass,
  extras, idrive, cli, foot, clipboard, caffeine, task_runner,
- validation_tools) = sys.argv[1:]
+ validation_tools, native_development, screenshot_tools, developer_cli) = sys.argv[1:]
 enabled = lambda value: value == 'true'
 apps, albert, mongo, cloud, extras = map(enabled, (apps, albert, mongo, cloud, extras))
 cli, foot, clipboard, caffeine = map(enabled, (cli, foot, clipboard, caffeine))
 task_runner = enabled(task_runner)
 validation_tools = enabled(validation_tools)
+native_development, screenshot_tools, developer_cli = map(enabled, (native_development, screenshot_tools, developer_cli))
 groups = ['base']
 if apps:
     groups += ['containers', 'databases', 'haskell', 'desktop']
@@ -122,9 +132,13 @@ if task_runner:
     groups.append('task_runner')
 if validation_tools:
     groups.append('validation_tools')
+if native_development:
+    groups.append('native_development')
+if screenshot_tools:
+    groups.append('screenshot_tools')
 json.dump({
-    'laptop_manage_packages': enabled(packages) or apps or extras or mongo or cloud or cli or foot or clipboard or task_runner or validation_tools,
-    'laptop_manage_shell_tools': enabled(packages) or apps or extras or mongo or cloud or cli or foot or clipboard or task_runner or validation_tools,
+    'laptop_manage_packages': enabled(packages) or apps or extras or mongo or cloud or cli or foot or clipboard or task_runner or validation_tools or native_development or screenshot_tools,
+    'laptop_manage_shell_tools': enabled(packages) or apps or extras or mongo or cloud or cli or foot or clipboard or task_runner or validation_tools or native_development or screenshot_tools,
     'laptop_enabled_package_groups': groups,
     'laptop_manage_kubectl': apps, 'laptop_manage_minikube': apps,
     'laptop_manage_bruno': apps, 'laptop_manage_zoom': apps,
@@ -147,6 +161,14 @@ PY
 )
 "$playbook" -i "$base/inventories/local.yml" "$base/resolute.yml" \
     "${args[@]}" --extra-vars "$extra_vars"
+
+if [[ "$mode" != --syntax-check && ( "$install_developer_cli" == true || "$install_validation_tools" == true ) ]]; then
+    developer_tool_args=()
+    [[ "$install_developer_cli" != true ]] || developer_tool_args+=(--developer)
+    [[ "$install_validation_tools" != true ]] || developer_tool_args+=(--validation)
+    [[ "$mode" != --apply ]] || developer_tool_args+=(--apply)
+    "$base/../bootstrap-developer-tools" "${developer_tool_args[@]}"
+fi
 
 if [[ "$profile" == full-recreation && "$mode" != --syntax-check ]]; then
     tool_mode=()

@@ -26,6 +26,11 @@ No software was installed or removed during this inventory.
 | Emacs/Codex/ACP | Emacs 31.1, standalone Codex, and codex-acp; shared Mise | Dotfiles provisions the separate private `~/.emacs.d` repository; see `docs/emacs-tools.md` and `docs/ruby-tools.md` | Previously validated in the Resolute VM. |
 | Firefox LastPass extension | Firefox and managed extension policy | `config/firefox-extensions.json`, enabled with `--install-apps` or separately with `--provision-lastpass` | Extension policy was enabled and manually verified in the Resolute VM; account sign-in and MFA remain manual. |
 
+Optional native development, developer CLI, validation, and screenshot utility
+groups are described in [`developer-tooling.md`](developer-tooling.md). They are
+not part of the observed Focal inventory; they are selections for the Resolute
+profile and its full-recreation option.
+
 ## Application decisions and coverage
 
 | Area | Laptop evidence (2026-11-21) | Decision | Declarative coverage / remaining work |

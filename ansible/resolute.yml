@@ -70,9 +70,21 @@
         - bat
         - eza
         - fd-find
+        - hyperfine
         - jq
         - ripgrep
         - zoxide
+      native_development:
+        - build-essential
+        - clang-format
+        - clangd
+        - cmake
+        - gdb
+        - ninja-build
+        - pkg-config
+      screenshot_tools:
+        - imagemagick
+        - tesseract-ocr
       foot_terminal:
         - foot
       clipboard_tools:

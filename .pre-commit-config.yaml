@@ -17,3 +17,8 @@ repos:
         entry: ansible-lint --offline
         language: system
         files: ^ansible/.*\.ya?ml$
+      - id: actionlint
+        name: actionlint
+        entry: actionlint
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$

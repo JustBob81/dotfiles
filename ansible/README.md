@@ -30,8 +30,14 @@ Full Recreation includes all five supported shared Python project tools
 tool bootstraps. Shared Mise is audited and provisioned in the Ansible play
 before the Emacs/Codex ACP runtime; Ruby consumes the same shared installation
 after the play. It also provisions the selected applications, Caffeine GNOME
-extension, Foot, modern CLI tools, and Wayland clipboard piping. Google Cloud,
-MongoDB, and Albert remain explicit choices. The existing individual flags
+extension, Foot, modern CLI tools, the native development and screenshot utility
+groups, ast-grep and watchexec, and Wayland clipboard piping. Actionlint is
+installed with the validation group at the same pinned version used by CI.
+Standalone developer CLIs are downloaded to versioned user data directories,
+verified against the manifest's SHA-256, then linked into `~/.local/bin`; an
+existing unrelated command is preserved and reported as a conflict. Mise stays
+scoped to Ruby and Emacs/Codex runtime setup. Google Cloud, MongoDB, and Albert
+remain explicit choices. The existing individual flags
 remain available and can be combined with a profile. `just resolute-full-check`
 and `just resolute-full` are shortcuts when the optional `just` package is
 installed. The profile also installs ShellCheck, shfmt, ansible-lint, and
@@ -40,12 +46,33 @@ run `pre-commit install` after provisioning. Hooks only run on future commits;
 the setup does not change `.git/hooks` automatically.
 When Emacs provisioning is selected, the check and apply first perform a
 noninteractive GitHub SSH/read-access preflight before provisioning changes.
-Load the SSH key into an agent in the same terminal; if access is unavailable,
-the output gives the host-key or deploy-key setup steps. If Git is missing, apply
-the Minimal profile first, then rerun the Full Recreation check.
+Load the account-authorized SSH key into an agent in the same terminal; no
+separate deploy key is needed for the full laptop migration. If access is
+unavailable, the output gives host-key or SSH-authorization setup steps. If Git
+is missing, apply the Minimal profile first, then rerun the Full Recreation check.
 If Caffeine is installed during an active GNOME session, the shell may not
 discover it until the next login. Log out and back in, then rerun the apply to
 enable the extension.
+
+The developer utilities can also be selected independently:
+
+```sh
+./ansible/run-resolute --check --install-native-development
+./ansible/run-resolute --apply --install-native-development
+./ansible/run-resolute --check --install-developer-cli
+./ansible/run-resolute --apply --install-developer-cli
+./ansible/run-resolute --check --install-screenshot-tools
+./ansible/run-resolute --apply --install-screenshot-tools
+./ansible/run-resolute --check --install-validation-tools
+./ansible/run-resolute --apply --install-validation-tools
+```
+
+Native packages and screenshot utilities come from the Resolute archive. The
+developer CLI manifest pins ast-grep 0.51.3 and watchexec 2.8.0; the validation
+group installs actionlint 1.7.12, matching CI. Their version pins are included
+in `./update-check` release-candidate reporting. Updating a pin requires
+reviewing the release, changing its URL and SHA-256 together, then running the
+profile checks and VM apply/convergence review.
 
 `pbpaste` prints the current Wayland clipboard and `pbcopy` copies standard
 input into it. They do not retain clipboard history and need the logged-in
@@ -65,8 +92,8 @@ configured in the guest, use `./ansible/run-resolute --check --provision-emacs`
 then `--apply --provision-emacs` twice; the second apply should report
 `changed=0`. Codex sign-in and ACP validation are manual steps; both passed in
 the Resolute guest. See
-[`../docs/emacs-tools.md`](../docs/emacs-tools.md) for the read-only deploy-key
-setup.
+[`../docs/emacs-tools.md`](../docs/emacs-tools.md) for account-key and restricted
+read-only deploy-key options.
 
 Firefox LastPass installation is also opt-in:
 
