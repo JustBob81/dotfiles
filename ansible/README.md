@@ -38,6 +38,14 @@ installed. The profile also installs ShellCheck, shfmt, ansible-lint, and
 pre-commit; CI runs actionlint against workflow files. To enable local hooks,
 run `pre-commit install` after provisioning. Hooks only run on future commits;
 the setup does not change `.git/hooks` automatically.
+When Emacs provisioning is selected, the check and apply first perform a
+noninteractive GitHub SSH/read-access preflight before provisioning changes.
+Load the SSH key into an agent in the same terminal; if access is unavailable,
+the output gives the host-key or deploy-key setup steps. If Git is missing, apply
+the Minimal profile first, then rerun the Full Recreation check.
+If Caffeine is installed during an active GNOME session, the shell may not
+discover it until the next login. Log out and back in, then rerun the apply to
+enable the extension.
 
 `pbpaste` prints the current Wayland clipboard and `pbcopy` copies standard
 input into it. They do not retain clipboard history and need the logged-in

@@ -35,6 +35,25 @@
       loop_control:
         label: "{{ item.key }}"
 
+    - name: Preflight private Emacs repository access before provisioning
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - "{{ playbook_dir }}/../bootstrap-emacs"
+          - --check-repository-access
+      become: false
+      check_mode: false
+      changed_when: false
+      register: laptop_emacs_repository_access
+      when: laptop_manage_emacs | bool
+
+    - name: Require private Emacs repository access when Emacs provisioning is selected
+      ansible.builtin.assert:
+        that:
+          - (laptop_emacs_repository_access.stdout | from_json).status == 'ready'
+        fail_msg: "{{ (laptop_emacs_repository_access.stdout | from_json).message }}"
+      when: laptop_manage_emacs | bool
+
   roles:
     - role: repositories
       tags: [repositories]

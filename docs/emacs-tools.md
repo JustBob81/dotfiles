@@ -46,10 +46,18 @@ the repository; remove the temporary deploy key from GitHub and the private key
 from the guest after cloning if no further remote access is needed. Keep the VM
 disk private while it contains the private Emacs checkout.
 
-Bootstrap should not silently create or replace an identity key, upload a key,
-or alter GitHub deploy-key settings. A useful follow-up is a read-only private-
-repository access preflight before Snap/package changes, with a clear pointer to
-these manual steps if access is missing.
+When the checkout is absent, both Ansible profiles run a bounded, noninteractive
+`git ls-remote` preflight before making provisioning changes. `--check` reports
+whether GitHub host-key trust, SSH authentication, and repository read access are
+ready; it never prompts, creates a key, uploads a key, or changes GitHub settings.
+The preflight distinguishes an untrusted host key, a missing/unauthorized deploy
+key, and unavailable network access, and prints the matching recovery steps. Run
+`./bootstrap-emacs --check-repository-access` to inspect this prerequisite alone.
+Keep the SSH agent loaded in the same terminal used to run Ansible, so the clone
+can use the key after the preflight succeeds.
+If Git is not installed yet, apply the Minimal profile first, then rerun the
+Full Recreation check. The preflight stops before provisioning changes when it
+cannot verify private repository access.
 
 Conflicting destinations, broken links and different tool versions stop
 application rather than being overwritten. Matching existing native tools are
