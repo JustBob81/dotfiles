@@ -305,10 +305,11 @@ class EmacsTools:
                 'could not read from remote repository', 'ssh_askpass',
                 'could not open a connection to your authentication agent']):
             message = (
-                'The VM is not authorized to read the private emacs.d repository. Create or select an SSH key, '
-                'if needed create one with `ssh-keygen -t ed25519 -C emacs.d-readonly` (do not overwrite an existing key), '
-                'load it in this terminal with `eval "$(ssh-agent -s)"; ssh-add ~/.ssh/id_ed25519`, then add its '
-                '`.pub` key to JustBob81/emacs.d under Settings → Deploy keys with write access disabled. Verify with '
+                'This SSH identity is not authorized to read the private emacs.d repository. For a full laptop setup, '
+                'add the public key to the owning GitHub account under Settings → SSH and GPG keys. For restricted '
+                'standalone/VM access, add it to JustBob81/emacs.d under Settings → Deploy keys with write access disabled. '
+                'Create or select a key without overwriting an existing one, load it in this terminal with '
+                '`eval "$(ssh-agent -s)"; ssh-add ~/.ssh/id_ed25519`, then verify with '
                 '`ssh -T git@github.com` and `git ls-remote git@github.com:JustBob81/emacs.d.git HEAD`, '
                 'then rerun this check. Keep the private key out of dotfiles and the seed ISO.')
             status = 'deploy_key_missing'

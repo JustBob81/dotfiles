@@ -23,26 +23,25 @@ and temporary package patch remain in `~/.emacs.d`. Dotfiles only provisions the
 
 ### Private Git access on a fresh machine
 
-This setup is intentionally manual because an SSH key grants access to a private
-repository and registering it changes GitHub account/repository access. For a
-temporary VM, create a dedicated SSH key in the guest, display only its `.pub`
-file, and add it to the private `emacs.d` repository as a **read-only deploy key**
-(Repository Settings → Deploy keys; leave write access disabled). Do not add the
-private key, `.ssh` directory, or GitHub credentials to dotfiles or the VM seed.
-Do not overwrite an existing SSH key; if `ssh-keygen` reports that its target
-already exists, stop and choose a separate filename with a matching SSH config
-entry or use an already authorized key.
+For a full laptop migration, follow the Resolute install runbook and authorize
+the laptop's SSH public key with the GitHub account. That key already grants
+access to the private `emacs.d` repository, so no additional deploy key is
+needed. Keep the key loaded in the SSH agent for the Ansible preflight and clone.
 
-```sh
-ssh-keygen -t ed25519 -C 'resolute-emacs-readonly'
-cat ~/.ssh/id_ed25519.pub
-ssh -T git@github.com
-```
+For a temporary VM or a standalone Emacs install where you do not want to grant
+general account access, use a repository-specific **read-only deploy key**:
+create the key in the guest, display only its `.pub` file, and add it to the
+private `emacs.d` repository (Repository Settings → Deploy keys; leave write
+access disabled). Do not add the private key, `.ssh` directory, or GitHub
+credentials to dotfiles or the VM seed. Do not overwrite an existing SSH key;
+choose a separate filename or use an already authorized key.
 
-After GitHub confirms the deploy key has access, run `./bootstrap-mise-tools --apply`
-before a direct `./bootstrap-emacs --apply`, or use the Ansible `--provision-emacs`
-path, which provisions Mise first. The private key is only needed to clone
-the repository; remove the temporary deploy key from GitHub and the private key
+For this restricted-access path, create a key with a distinct filename if the
+default already exists, register only its public key as a read-only deploy key,
+and verify it before provisioning. After the selected SSH key has read access,
+run `./bootstrap-mise-tools --apply` before a direct `./bootstrap-emacs --apply`,
+or use the Ansible `--provision-emacs` path, which provisions Mise first. If you
+used a temporary deploy key, remove it from GitHub and delete the private key
 from the guest after cloning if no further remote access is needed. Keep the VM
 disk private while it contains the private Emacs checkout.
 
@@ -50,8 +49,8 @@ When the checkout is absent, both Ansible profiles run a bounded, noninteractive
 `git ls-remote` preflight before making provisioning changes. `--check` reports
 whether GitHub host-key trust, SSH authentication, and repository read access are
 ready; it never prompts, creates a key, uploads a key, or changes GitHub settings.
-The preflight distinguishes an untrusted host key, a missing/unauthorized deploy
-key, and unavailable network access, and prints the matching recovery steps. Run
+The preflight distinguishes an untrusted host key, missing/unauthorized SSH
+access, and unavailable network access, and prints the matching recovery steps. Run
 `./bootstrap-emacs --check-repository-access` to inspect this prerequisite alone.
 Keep the SSH agent loaded in the same terminal used to run Ansible, so the clone
 can use the key after the preflight succeeds.

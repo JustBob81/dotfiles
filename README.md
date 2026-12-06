@@ -33,12 +33,15 @@ Resolute profile does not upgrade Focal in place.
    [`docs/credential-recovery.md`](docs/credential-recovery.md).
 2. Install Ubuntu 26.04, connect to the network, and ensure the account can use
    sudo.
-3. Set up GitHub SSH access before cloning: create a laptop-specific SSH key,
-   add its public key to GitHub, and verify `ssh -T git@github.com`. Then clone
-   `git@github.com:JustBob81/dotfiles.git` into `~/.dotfiles`. The public
-   dotfiles repository can also be cloned over HTTPS without authentication,
-   but SSH access is needed for pushes and the private `~/.emacs.d` repository.
-   Never copy a private key into the repository or VM seed.
+3. Set up laptop-specific GitHub SSH access before cloning: create a key, add
+   its public key to your GitHub account, and verify `ssh -T git@github.com`.
+   Then clone `git@github.com:JustBob81/dotfiles.git` into `~/.dotfiles`. This
+   account key also grants the full setup access to the private `~/.emacs.d`
+   repository; no separate deploy key is needed for a full laptop migration.
+   The public dotfiles repository can also be cloned over HTTPS, but SSH is
+   needed for pushes and the private Emacs checkout. Never copy a private key
+   into the repository or VM seed. See the Resolute install runbook for the
+   exact key and clone commands.
 4. Review and run `./install` for user links. Install Hatch and direnv, run
    `./ansible/bootstrap-resolute`, then allow `.envrc` with `direnv allow`.
 5. Run `./ansible/run-resolute --syntax-check`, then preview the selected
