@@ -21,6 +21,8 @@ Do not start the installation until every applicable item is confirmed:
   display scaling, audio, webcam, fingerprint reader, suspend/resume, USB-C/dock,
   external display, battery, and firmware behavior. Stop if a required device
   does not work or the machine cannot resume reliably.
+  Follow the detailed [live USB checklist](ubuntu-resolute-live-usb-checklist.md)
+  for image verification, USB writing, commands, and result recording.
 - Connect AC power. Verify the installer USB and its Ubuntu-published checksum.
 - Run `idrive-backup-health`; the latest backup must be recent and successful.
   Restore a representative current file and an older version to a temporary
@@ -73,9 +75,29 @@ is only for testing and is not a capacity reference for the laptop.
 2. Review Ubuntu Pro status. If the existing subscription is available, attach
    it to the physical laptop and verify with `pro status`; do not attach the
    disposable VM to the account.
-3. Establish laptop-specific GitHub SSH access before cloning private repos:
-   create a new SSH key, register its public key with GitHub, and verify
-   `ssh -T git@github.com`. Do not copy private keys through the dotfiles repo.
+3. Establish laptop-specific GitHub SSH access before cloning private repos.
+   Create a new key without overwriting an existing one, register its public key
+   in the GitHub account's **SSH and GPG keys** settings, and verify access:
+
+   ```sh
+   install -d -m 700 ~/.ssh
+   ssh-keygen -t ed25519 -C 'ubuntu-resolute-laptop' -f ~/.ssh/id_ed25519
+   cat ~/.ssh/id_ed25519.pub
+   ```
+
+   Add the displayed public key to the GitHub account's **SSH and GPG keys**
+   settings, then load and verify it:
+
+   ```sh
+   ssh-add ~/.ssh/id_ed25519
+   ssh -T git@github.com
+   ```
+
+   If `~/.ssh/id_ed25519` already exists, stop and choose whether to reuse that
+   identity or create a new one at a different path; do not overwrite it. This
+   account-authorized key provides access to the private `emacs.d` repository,
+   so a separate deploy key is not needed for the full laptop migration. Never
+   copy a private key through the dotfiles repository or VM seed.
 4. Clone the repository and create the declared setup:
 
    ```sh
