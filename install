@@ -42,7 +42,9 @@ for link in "${shell_links[@]}"; do
   if [[ -L "${path}" && "$(readlink -f "${path}" 2>/dev/null || true)" == "$(readlink -f "${source}")" ]]; then
     continue
   fi
-  mkdir -p -m 0700 "${backup_dir}"
+  mkdir -p "${backup_root}"
+  chmod 0700 "${backup_root}"
+  mkdir -m 0700 "${backup_dir}"
   mv -- "${path}" "${backup_dir}/$(basename "${path}")"
   printf 'Preserved existing shell startup file: %s\n' "${backup_dir}/$(basename "${path}")"
 done
