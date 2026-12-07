@@ -21,6 +21,43 @@ and temporary package patch remain in `~/.emacs.d`. Dotfiles only provisions the
 - The superseded emacs-local repository is historical only. It is neither read,
   cloned nor linked by this integration.
 
+### Private Git access on a fresh machine
+
+For a full laptop migration, follow the Resolute install runbook and authorize
+the laptop's SSH public key with the GitHub account. That key already grants
+access to the private `emacs.d` repository, so no additional deploy key is
+needed. Keep the key loaded in the SSH agent for the Ansible preflight and clone.
+
+For a temporary VM or a standalone Emacs install where you do not want to grant
+general account access, use a repository-specific **read-only deploy key**:
+create the key in the guest, display only its `.pub` file, and add it to the
+private `emacs.d` repository (Repository Settings → Deploy keys; leave write
+access disabled). Do not add the private key, `.ssh` directory, or GitHub
+credentials to dotfiles or the VM seed. Do not overwrite an existing SSH key;
+choose a separate filename or use an already authorized key.
+
+For this restricted-access path, create a key with a distinct filename if the
+default already exists, register only its public key as a read-only deploy key,
+and verify it before provisioning. After the selected SSH key has read access,
+run `./bootstrap-mise-tools --apply` before a direct `./bootstrap-emacs --apply`,
+or use the Ansible `--provision-emacs` path, which provisions Mise first. If you
+used a temporary deploy key, remove it from GitHub and delete the private key
+from the guest after cloning if no further remote access is needed. Keep the VM
+disk private while it contains the private Emacs checkout.
+
+When the checkout is absent, both Ansible profiles run a bounded, noninteractive
+`git ls-remote` preflight before making provisioning changes. `--check` reports
+whether GitHub host-key trust, SSH authentication, and repository read access are
+ready; it never prompts, creates a key, uploads a key, or changes GitHub settings.
+The preflight distinguishes an untrusted host key, missing/unauthorized SSH
+access, and unavailable network access, and prints the matching recovery steps. Run
+`./bootstrap-emacs --check-repository-access` to inspect this prerequisite alone.
+Keep the SSH agent loaded in the same terminal used to run Ansible, so the clone
+can use the key after the preflight succeeds.
+If Git is not installed yet, apply the Minimal profile first, then rerun the
+Full Recreation check. The preflight stops before provisioning changes when it
+cannot verify private repository access.
+
 Conflicting destinations, broken links and different tool versions stop
 application rather than being overwritten. Matching existing native tools are
 adopted in place. The Emacs repository's `tools/install-local.py` owns links for
@@ -40,11 +77,11 @@ missing. Snap service availability is required on a fresh machine.
 Standalone Codex 0.167.0 is exposed at `~/.local/bin/codex`, independently of
 NVM and system Node. Fresh provisioning downloads the complete native release
 package, including its helper binaries and sandbox resources, verifies the pinned
-archive and executable SHA-256, and keeps the layout intact. Mise 2026.11.4 is
-exposed at `~/.local/bin/mise`; its extracted executable is checked against the
-SHA-256 recorded from the working installation. Managed downloads live under
-`$XDG_DATA_HOME/emacs-tools` (default `~/.local/share/emacs-tools`). Existing matching
-installations retain their current locations. The Codex archive checksum was
+archive and executable SHA-256, and keeps the layout intact. Shared Mise is
+provisioned independently by `bootstrap-mise-tools` and consumed here for the ACP
+runtime. Managed Codex downloads live under `$XDG_DATA_HOME/emacs-tools` (default
+`~/.local/share/emacs-tools`). Existing matching installations retain their current
+locations. The Codex archive checksum was
 checked against the release asset metadata; these pins require explicit review
 when updating versions.
 
@@ -140,12 +177,16 @@ warning without applying the old patch; no provisioning conflicts or changes
 were proposed.
 
 This agent session cannot launch Snap Emacs (exit 46, application tracking denied),
-so current startup/shutdown and ERT success are **not verified**. The direct ACP
-probe failed during `initialize` with code 1001; authentication/session connectivity
-is likewise **not verified** here. Rerun both wrappers in a normal terminal and
-investigate any continuing failure before treating this setup as recovered. The
-November 8 successes do not establish today's results. The separate VM test provides exploratory fresh-download/application evidence
-with important qualifications; see [the VM findings](vm-test-20261116.md).
+so this agent session cannot verify the Focal host's current startup/shutdown or
+ERT. Its direct ACP probe failed during `initialize` with code 1001. Separately,
+the user's Resolute Desktop VM run passed startup/shutdown, ERT, authenticated
+ACP, and interactive Agent Shell on November 17, 2026. This confirms the fresh
+Resolute guest path, not the Focal host's authentication state. See also
+[the November 16 VM findings](vm-test-20261116.md).
+
+For LastPass, `authinfo.gpg`, GPG-key recovery, SSH identities and other machine
+secrets, see [credential recovery](credential-recovery.md). Those values and key
+files remain outside the dotfiles repository and VM seed.
 
 The reproducibility guarantee is explicit top-level selections, preserved repository
 history and repeatable provisioning on this existing installation. It is not a full
@@ -156,15 +197,16 @@ network services, private Git access, Snap, MELPA, npm and Mise downloads must s
 be available. A clean Focal VM replay subsequently passed on a new disk with the bounded Store
 retry policy: direct classic Emacs Snap installation succeeded, Ansible first
 application reported `changed=2`, the repeat reported `changed=0`, and startup/ERT
-passed. See [the VM findings](vm-test-20261116.md). Private GitHub authentication
-and authenticated ACP/interactive use remain manual; the source-only fixture did
-not test real private remote cloning. The VM found an undeclared Emacs
+passed. See [the VM findings](vm-test-20261116.md). Private GitHub access and
+Codex sign-in are manual steps; the source-only Focal fixture did not test real
+private remote cloning. The later Resolute Desktop guest did test private cloning,
+authenticated ACP, and interactive Agent Shell successfully. The VM found an undeclared Emacs
 `session` package dependency; its fix is now committed in emacs.d as
 `4d1c0d58e466ccf65786c9dbdac54bc35fe4e23f` and selected by the initial revision.
 The Emacs session reports startup/shutdown and all three ERT tests passed.
 Review confirmed all four warnings remain in agent-shell 20261113.1059; it remains
 unpatched. These checks do not replace a clean provisioning replay. See [VM findings](vm-test-20261116.md) for
-the Snap Store workaround and remaining recovery gates. The current
-Ansible OS guard remains Focal-specific; review a supported Ubuntu profile before
-using it on a newer laptop. Back up and restore Custom settings, histories, sessions,
+the Snap Store workaround and remaining recovery gates. The `ansible/run` entry
+point remains Focal-specific; the separate `ansible/run-resolute` profile
+targets Ubuntu 26.04. Back up and restore Custom settings, histories, sessions,
 data and credentials separately. They are not configuration sources to commit.

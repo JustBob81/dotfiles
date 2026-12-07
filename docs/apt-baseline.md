@@ -32,8 +32,8 @@ Focal ESM version `3.8.10-0ubuntu1~20.04.18+esm7`; matching `libpython3.8` was a
 This exact version documents the repair, not a permanent version pin. Future
 maintenance should use compatible, supported candidates from the intended release.
 
-The system Python remains `/usr/bin/python3`. User Python environments should be
-managed separately; do not redirect the system interpreter to pyenv or Conda.
+The system Python remains `/usr/bin/python3`. Keep it under Ubuntu package
+management and use the declared project/runtime tools for other Python versions.
 
 Subsequent upgrades resolved libpeas, GDB, and Samba packages. Samba's dependency
 transition replaced `libldb1` with `libldb2` and added Python 3 dependencies.

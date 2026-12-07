@@ -1,0 +1,219 @@
+---
+- name: Configure the Ubuntu Resolute baseline
+  hosts: laptops
+  gather_facts: true
+  become: false
+  vars:
+    laptop_repository_policy: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/apt-repositories-resolute.json') | from_json }}"
+    laptop_antigen_home: "{{ (ansible_facts['env']['XDG_DATA_HOME'] | default(ansible_facts['env']['HOME'] ~ '/.local/share', true)) ~ '/dotfiles-tools/antigen' }}"
+    laptop_antigen_bundles: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/antigen-bundles.json') | from_json }}"
+    laptop_manage_shell_tools: false
+    laptop_expected_managed_sources: []
+    laptop_disable_partner_source: false
+    laptop_package_groups:
+      base:
+        - ca-certificates
+        - curl
+        - direnv
+        - git
+        - gnupg
+        - fasd
+        - fzf
+        - libatomic1
+        - zsh-antigen
+        - zsh-autosuggestions
+        - zsh-syntax-highlighting
+        - zsh
+      containers:
+        - docker.io
+        - docker-compose-v2
+        - kubectx
+      databases:
+        - postgresql
+      haskell:
+        - ghc
+        - cabal-install
+        - haskell-stack
+      desktop:
+        - flatpak
+        - python3-gi
+        - pandoc
+        - latexmk
+        - texlive-fonts-recommended
+        - texlive-latex-extra
+        - texlive-latex-recommended
+        - texlive-luatex
+        - texlive-pictures
+        - texlive-xetex
+        - binutils
+        - gnupg
+        - remmina
+        - remmina-plugin-rdp
+        - remmina-plugin-vnc
+        - remmina-plugin-secret
+      additional_apps:
+        - asunder
+        - flatpak
+        - libfuse2t64
+        - libegl1
+        - libopengl0
+        - libxcb-cursor0
+        - libxcb-xinerama0
+        - libreoffice
+        - python3
+        - simple-scan
+        - xdg-utils
+        - xz-utils
+      mongodb:
+        - mongodb-org
+      cli_enhancements:
+        - bat
+        - eza
+        - fd-find
+        - hyperfine
+        - jq
+        - ripgrep
+        - zoxide
+      native_development:
+        - build-essential
+        - clang-format
+        - clangd
+        - cmake
+        - gdb
+        - ninja-build
+        - pkg-config
+      screenshot_tools:
+        - imagemagick
+        - tesseract-ocr
+      foot_terminal:
+        - foot
+      clipboard_tools:
+        - wl-clipboard
+      task_runner:
+        - just
+      validation_tools:
+        - ansible-lint
+        - pre-commit
+        - shellcheck
+        - shfmt
+    laptop_enabled_package_groups: [base]
+    laptop_manage_packages: false
+    laptop_application_repositories: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/application-repositories-resolute.json') | from_json }}"
+    laptop_application_packages: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/application-packages-resolute.json') | from_json }}"
+    laptop_caffeine_extension: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/caffeine-extension.json') | from_json }}"
+    laptop_manage_bruno: false
+    laptop_manage_ulauncher: false
+    laptop_manage_albert: false
+    laptop_manage_chrome: false
+    laptop_manage_firefox: false
+    laptop_manage_gimp: false
+    laptop_manage_spotify: false
+    laptop_manage_parabolic: false
+    laptop_manage_additional_apps: false
+    laptop_manage_calibre: false
+    laptop_manage_gnome_appearance: false
+    laptop_manage_gnome_screenshot_launcher: false
+    laptop_manage_zoom: false
+    laptop_manage_idrive: false
+    laptop_manage_clipboard_tools: false
+    laptop_manage_caffeine_extension: false
+    laptop_manage_minikube: false
+    laptop_manage_emacs: false
+    laptop_manage_mise: false
+    laptop_calibre_install_root: "{{ ansible_facts['env']['HOME'] }}/.local/opt/calibre"
+    laptop_calibre_install_dir: "{{ laptop_calibre_install_root }}/{{ laptop_application_packages.calibre.version }}"
+    laptop_calibre_launcher: "{{ ansible_facts['env']['HOME'] }}/.local/bin/calibre"
+    laptop_calibre_desktop_file: "{{ ansible_facts['env']['HOME'] }}/.local/share/applications/calibre.desktop"
+    laptop_screenshot_desktop_file: "{{ ansible_facts['env']['HOME'] }}/.local/share/applications/dotfiles-screenshot.desktop"
+    laptop_screenshot_desktop_content: |
+      [Desktop Entry]
+      Type=Application
+      Name=Screenshot
+      Comment=Take an interactive screenshot
+      Exec=/usr/bin/python3 "{{ playbook_dir }}/../tooling/gnome_screenshot_portal.py"
+      TryExec=/usr/bin/python3
+      Icon=org.gnome.Screenshot
+      Terminal=false
+      Categories=Utility;
+      Keywords=screenshot;capture;screen;
+    laptop_calibre_marker_content: "Managed by dotfiles: Calibre {{ laptop_application_packages.calibre.version }}\n"
+    laptop_calibre_desktop_content: |
+      [Desktop Entry]
+      Type=Application
+      Name=Calibre
+      Comment=E-book library management
+      Exec={{ ansible_facts['env']['HOME'] }}/.local/bin/calibre %F
+      Icon=application-epub+zip
+      Terminal=false
+      Categories=Office;Utility;
+  pre_tasks:
+    - name: Require the maintained Resolute Ansible runtime
+      ansible.builtin.assert:
+        that:
+          - ansible_version.full is version('2.21', '>=')
+          - ansible_version.full is version('2.22', '<')
+        fail_msg: Use the separate Resolute Hatch environment from hatch.toml.
+
+    - name: Require Ubuntu 26.04 Resolute
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == 'Ubuntu'
+          - ansible_facts['distribution_release'] == 'resolute'
+        fail_msg: This profile only targets Ubuntu 26.04 Resolute.
+
+    - name: Require a supported managed-host Python
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['python']['version']['major'] == 3
+          - ansible_facts['python']['version']['minor'] >= 9
+          - ansible_facts['python']['version']['minor'] <= 14
+        fail_msg: Ansible Core 2.21 supports managed-host Python 3.9 through 3.14.
+
+    - name: Require an empty third-party repository policy
+      ansible.builtin.assert:
+        that:
+          - laptop_repository_policy['ubuntu_codename'] == 'resolute'
+          - laptop_repository_policy['repositories'] | length == 0
+          - laptop_repository_policy['external_sources']['third-party']['state'] == 'not-configured'
+        fail_msg: Review the Resolute repository policy before adding vendor sources.
+
+    - name: Preflight private Emacs repository access before provisioning
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - "{{ playbook_dir }}/../bootstrap-emacs"
+          - --check-repository-access
+      become: false
+      check_mode: false
+      changed_when: false
+      register: laptop_emacs_repository_access
+      when: laptop_manage_emacs | bool
+
+    - name: Require private Emacs repository access when Emacs provisioning is selected
+      ansible.builtin.assert:
+        that:
+          - (laptop_emacs_repository_access.stdout | from_json).status == 'ready'
+        fail_msg: "{{ (laptop_emacs_repository_access.stdout | from_json).message }}"
+      when: laptop_manage_emacs | bool
+
+  roles:
+    - role: repositories
+      tags: [repositories]
+    - role: packages
+      tags: [packages]
+    - role: mise_tools
+      tags: [mise_tools]
+    - role: shell_tools
+      tags: [shell_tools]
+    - role: desktop_tools
+      tags: [desktop_tools]
+    - role: user_shell
+      tags: [user_shell]
+    - role: application_tools
+      tags: [application_tools]
+    - role: idrive_tools
+      tags: [idrive_tools]
+    - role: emacs_tools
+      tags: [emacs_tools]
+    - role: firefox_extensions
+      tags: [firefox_extensions]

@@ -1,0 +1,9 @@
+{
+  "platform": "linux-x86_64",
+  "mise": {
+    "version": "2026.11.4",
+    "url": "https://github.com/jdx/mise/releases/download/v2026.11.4/mise-v2026.11.4-linux-x64.tar.gz",
+    "archive_binary_names": ["mise"],
+    "binary_sha256": "0296d9cba9324106d4e0962bb94a2072902f3658813aeb3b09504947bb8ddc2b"
+  }
+}

@@ -1,0 +1,36 @@
+---
+- name: Inspect Firefox launchers before managing its extension policy
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: false
+  loop:
+    - /usr/bin/firefox
+    - /snap/bin/firefox
+  register: laptop_firefox_launchers
+  when: laptop_manage_lastpass_extension | bool
+
+- name: Require Firefox to be installed before managing extensions
+  ansible.builtin.assert:
+    that:
+      - laptop_firefox_launchers.results | selectattr('stat.exists') | list | length > 0
+    fail_msg: Install Firefox separately before provisioning the LastPass extension.
+  when:
+    - laptop_manage_lastpass_extension | bool
+    - not (ansible_check_mode and laptop_manage_firefox | default(false) | bool)
+
+- name: Preview LastPass policy after the selected Firefox installation
+  ansible.builtin.debug:
+    msg: Firefox installation is selected; the LastPass policy will be merged after Firefox is installed.
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - laptop_manage_lastpass_extension | bool
+    - laptop_manage_firefox | default(false) | bool
+    - laptop_firefox_launchers.results | selectattr('stat.exists') | list | length == 0
+
+- name: Configure LastPass policy when Firefox exists or is not being installed in this preview
+  ansible.builtin.include_tasks: configure.yml
+  when:
+    - laptop_manage_lastpass_extension | bool
+    - not (ansible_check_mode and laptop_manage_firefox | default(false) | bool and
+           laptop_firefox_launchers.results | selectattr('stat.exists') | list | length == 0)

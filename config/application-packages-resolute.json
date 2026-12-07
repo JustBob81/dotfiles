@@ -1,0 +1,67 @@
+{
+  "albert": {
+    "package_name": "albert",
+    "availability": "unsupported-on-resolute"
+  },
+  "ulauncher": {
+    "package_name": "ulauncher",
+    "version": "6.0.0~beta35-0ubuntu1ppa1~resolute",
+    "repository": "ulauncher-dev"
+  },
+  "chrome": {
+    "package_name": "google-chrome-stable",
+    "channel": "stable",
+    "repository": "google-chrome"
+  },
+  "minikube": {
+    "version": "1.39.0",
+    "binary_url": "https://github.com/kubernetes/minikube/releases/download/v1.39.0/minikube-linux-amd64",
+    "sha256": "b738496da01be06bbaf80c688f57ce25acd3849fbb518155f3a88e03ef555aa4",
+    "install_path": "/usr/local/bin/minikube"
+  },
+  "bruno": {
+    "version": "4.3.0",
+    "package_name": "bruno",
+    "deb_url": "https://github.com/usebruno/bruno/releases/download/v4.3.0/bruno_4.3.0_amd64_linux.deb",
+    "sha256": "45117e3cc3c221801d10c8984c8e796f11bdf16d28e3a51b35e976603d3c3a02"
+  },
+  "parabolic": {
+    "app_id": "org.nickvision.tubeconverter",
+    "remote_name": "flathub",
+    "remote_url": "https://flathub.org/repo/flathub.flatpakrepo",
+    "branch": "stable"
+  },
+  "audacity": {
+    "version": "4.0.2",
+    "appimage_url": "https://github.com/audacity/audacity/releases/download/Audacity-4.0.2/audacity-linux-4.0.2-x86_64.AppImage",
+    "sha256": "a5f8787aa13cdb500a60fc013403b986776876b960cca962bc6e7fff066172f3",
+    "appimage_name": "audacity-linux-4.0.2-x86_64.AppImage"
+  },
+  "picard": {
+    "app_id": "org.musicbrainz.Picard",
+    "remote_name": "flathub",
+    "remote_url": "https://flathub.org/repo/flathub.flatpakrepo",
+    "branch": "stable"
+  },
+  "zoom": {
+    "version": "7.2.5.6661",
+    "package_name": "zoom",
+    "deb_url": "https://cdn.zoom.us/prod/7.2.5.6661/zoom_amd64.deb",
+    "key_url": "https://zoom.us/linux/download/pubkey?version=6-7-5",
+    "key_fingerprint": "84C365D6CC9A4886CA926BCC4F2197399706AC24"
+  },
+  "idrive": {
+    "version": "1.13.0",
+    "package_name": "idriveforlinux",
+    "architecture": "amd64",
+    "deb_url": "https://www.idrivedownloads.com/downloads/linux/linux-desktop/IDriveForLinux.deb?ctag=07192025",
+    "sha256": "15a06ee1c7399d5de991f4f054af2897f7b7ee8e241e31d989de1bd82d91004c"
+  },
+  "calibre": {
+    "version": "9.19.0",
+    "archive_url": "https://download.calibre-ebook.com/9.19.0/calibre-9.19.0-x86_64.txz",
+    "signature_url": "https://calibre-ebook.com/signatures/calibre-9.19.0-x86_64.txz.sig",
+    "key_url": "https://calibre-ebook.com/signatures/kovid.gpg",
+    "key_fingerprint": "3CE1780F78DD88DF45194FD706BC317B515ACE7C"
+  }
+}

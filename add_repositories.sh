@@ -7,13 +7,15 @@ readonly BRAVE_KEY_URL='https://brave-browser-apt-release.s3.brave.com/brave-cor
 readonly BRAVE_URL='https://brave-browser-apt-release.s3.brave.com/ stable main'
 
 readonly ALBERT_STUB='http://download.opensuse.org/repositories/home:/manuelschneid3r/xUbuntu'
-readonly ALBERT_URL="${ALBERT_STUB}_$(lsb_release -rs)/ /"
+ALBERT_URL="${ALBERT_STUB}_$(lsb_release -rs)/ /"
+readonly ALBERT_URL
 readonly ALBERT_KEY_URL='https://build.opensuse.org/projects/home:manuelschneid3r/signing_keys/download?kind=gpg'
 
 readonly R_KEY='E298A3A825C0D65DFD57CBB651716619E084DAB9'
 readonly R_KEYSERVER='keyserver.ubuntu.com'
 readonly R_STUB='https://cloud.r-project.org/bin/linux/ubuntu'
-readonly R_URL="${R_STUB} $(lsb_release -cs)-cran40/"
+R_URL="${R_STUB} $(lsb_release -cs)-cran40/"
+readonly R_URL
 
 readonly YARN_KEY_URL='https://dl.yarnpkg.com/debian/pubkey.gpg'
 readonly YARN_URL='https://dl.yarnpkg.com/debian/ stable main'
@@ -26,14 +28,17 @@ readonly GITHUB_CLI_KEY_URL='https://cli.github.com/packages/githubcli-archive-k
 readonly GITHUB_CLI_URL='https://cli.github.com/packages stable main'
 
 readonly MONGODB_KEY_URL='https://www.mongodb.org/static/pgp/server-5.0.asc'
-readonly MONGODB_URL="https://repo.mongodb.org/apt/$(lsb_release -si |sed 's/.*/\L&/') $(lsb_release -sc)/mongodb-org/5.0 multiverse"
+MONGODB_URL="https://repo.mongodb.org/apt/$(lsb_release -si |sed 's/.*/\L&/') $(lsb_release -sc)/mongodb-org/5.0 multiverse"
+readonly MONGODB_URL
 
 readonly LLVM_KEY_URL='https://apt.llvm.org/llvm-snapshot.gpg.key'
-readonly LLVM_URL="http://apt.llvm.org/$(lsb_release -sc)/ llvm-toolchain-$(lsb_release -sc) main"
+LLVM_URL="http://apt.llvm.org/$(lsb_release -sc)/ llvm-toolchain-$(lsb_release -sc) main"
+readonly LLVM_URL
 
 readonly RVM_KEY='7BE3E5681146FD4F1A40EDA28094BB14F4E3FBBE'
 readonly RVM_KEYSERVER='hkps://keyserver.ubuntu.com'
-readonly RVM_URL="http://ppa.launchpad.net/rael-gc/rvm/$(lsb_release -si |sed 's/.*/\L&/') $(lsb_release -sc) main"
+RVM_URL="http://ppa.launchpad.net/rael-gc/rvm/$(lsb_release -si |sed 's/.*/\L&/') $(lsb_release -sc) main"
+readonly RVM_URL
 
 readonly GOOGLE_CLOUD_SDK_KEY_URL='https://packages.cloud.google.com/apt/doc/apt-key.gpg'
 readonly GOOGLE_CLOUD_SDK_URL='https://packages.cloud.google.com/apt cloud-sdk main'

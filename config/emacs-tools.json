@@ -24,14 +24,6 @@
       "binary_sha256": "cdcb45aaa01d0f14e298985e09465aebccd47f64ecd298aea44814af7b62bbda",
       "archive_sha256": "3bbf75e83de6b58aed28f2cf6e33ad423ec31fd4700a1457b94be557ea5a7c6e",
       "target": "x86_64-unknown-linux-musl"
-    },
-    "mise": {
-      "version": "2026.11.4",
-      "url": "https://github.com/jdx/mise/releases/download/v2026.11.4/mise-v2026.11.4-linux-x64.tar.gz",
-      "archive_binary_names": [
-        "mise"
-      ],
-      "binary_sha256": "0296d9cba9324106d4e0962bb94a2072902f3658813aeb3b09504947bb8ddc2b"
     }
   },
   "adapter_manifest": "tools/codex-acp/versions.env",

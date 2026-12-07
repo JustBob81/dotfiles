@@ -18,10 +18,14 @@ antigen bundle kube-ps1
 
 # Load bundles from external repos.
 antigen bundle zsh-users/zsh-completions
-antigen bundle zsh-users/zsh-autosuggestions
-antigen bundle zsh-users/zsh-syntax-highlighting
 antigen bundle wookayin/fzf-fasd
 antigen bundle Aloxaf/fzf-tab
+if [[ ! -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+  antigen bundle zsh-users/zsh-autosuggestions
+fi
+if [[ ! -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+  antigen bundle zsh-users/zsh-syntax-highlighting
+fi
 
 # Select theme.
 antigen theme robbyrussell

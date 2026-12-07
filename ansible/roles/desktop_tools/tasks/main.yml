@@ -1,0 +1,214 @@
+---
+- name: Report Caffeine GNOME extension provisioning in check mode
+  ansible.builtin.debug:
+    msg: >-
+      Apply will install Caffeine GNOME Shell extension {{ laptop_caffeine_extension.version }}
+      from extensions.gnome.org and enable it for GNOME Wayland.
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - ansible_check_mode
+
+- name: Ensure the user extension directory exists for Caffeine
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/share/gnome-shell/extensions"
+    state: directory
+    mode: '0755'
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - not ansible_check_mode
+
+- name: Ensure the user cache directory exists for the Caffeine archive
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.cache/dotfiles-tools"
+    state: directory
+    mode: '0700'
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - not ansible_check_mode
+
+- name: Inspect the user's Caffeine extension installation
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/share/gnome-shell/extensions/{{ laptop_caffeine_extension.uuid }}/metadata.json"
+  register: laptop_caffeine_metadata
+  when: laptop_manage_caffeine_extension | default(false) | bool
+
+- name: Read existing Caffeine extension metadata without replacing it
+  ansible.builtin.slurp:
+    src: "{{ ansible_facts['env']['HOME'] }}/.local/share/gnome-shell/extensions/{{ laptop_caffeine_extension.uuid }}/metadata.json"
+  register: laptop_caffeine_existing_metadata
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - laptop_caffeine_metadata.stat.exists
+
+- name: Preserve a different user-managed Caffeine extension version
+  ansible.builtin.assert:
+    that:
+      - (laptop_caffeine_existing_metadata.content | b64decode | from_json).uuid == laptop_caffeine_extension.uuid
+      - (laptop_caffeine_existing_metadata.content | b64decode | from_json).version | int == laptop_caffeine_extension.version | int
+    fail_msg: >-
+      A different Caffeine extension version is already installed. It was preserved;
+      review it before changing the declared extension version.
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - laptop_caffeine_metadata.stat.exists
+
+- name: Install Caffeine from the versioned GNOME Extensions archive when absent
+  ansible.builtin.get_url:
+    url: "{{ laptop_caffeine_extension.url }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.cache/dotfiles-tools/{{ laptop_caffeine_extension.filename }}"
+    mode: '0600'
+    force: false
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - not ansible_check_mode
+    - not laptop_caffeine_metadata.stat.exists
+
+- name: Install the declared Caffeine extension for this user
+  ansible.builtin.command:
+    argv:
+      - gnome-extensions
+      - install
+      - "{{ ansible_facts['env']['HOME'] }}/.cache/dotfiles-tools/{{ laptop_caffeine_extension.filename }}"
+  args:
+    creates: "{{ ansible_facts['env']['HOME'] }}/.local/share/gnome-shell/extensions/{{ laptop_caffeine_extension.uuid }}/metadata.json"
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - not ansible_check_mode
+
+- name: Read installed Caffeine extension metadata
+  ansible.builtin.slurp:
+    src: "{{ ansible_facts['env']['HOME'] }}/.local/share/gnome-shell/extensions/{{ laptop_caffeine_extension.uuid }}/metadata.json"
+  register: laptop_caffeine_installed_metadata
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - not ansible_check_mode
+
+- name: Verify the installed Caffeine extension identity, version, and GNOME support
+  ansible.builtin.assert:
+    that:
+      - (laptop_caffeine_installed_metadata.content | b64decode | from_json).uuid == laptop_caffeine_extension.uuid
+      - (laptop_caffeine_installed_metadata.content | b64decode | from_json).version | int == laptop_caffeine_extension.version | int
+      - "'50' in (laptop_caffeine_installed_metadata.content | b64decode | from_json)['shell-version']"
+    fail_msg: The installed Caffeine archive does not match the reviewed GNOME 50 declaration.
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - not ansible_check_mode
+
+- name: Enable Caffeine for the current GNOME user
+  ansible.builtin.command:
+    argv:
+      - gnome-extensions
+      - enable
+      - "{{ laptop_caffeine_extension.uuid }}"
+  changed_when: false
+  register: laptop_caffeine_enable
+  failed_when: >-
+    laptop_caffeine_enable.rc != 0 and
+    'does not exist' not in (laptop_caffeine_enable.stderr | lower)
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - not ansible_check_mode
+
+- name: Explain deferred Caffeine activation until GNOME reloads installed extensions
+  ansible.builtin.debug:
+    msg: >-
+      Caffeine files are installed and verified, but the running GNOME Shell has not
+      discovered the new extension yet. Log out and back in, then rerun the apply to
+      enable it.
+  when:
+    - laptop_manage_caffeine_extension | default(false) | bool
+    - not ansible_check_mode
+    - laptop_caffeine_enable.rc != 0
+
+- name: Report clipboard piping tools in check mode
+  ansible.builtin.debug:
+    msg: Apply will install wl-clipboard and publish pbcopy/pbpaste compatibility commands.
+  when:
+    - laptop_manage_clipboard_tools | default(false) | bool
+    - ansible_check_mode
+
+- name: Ensure the user-local command directory exists for clipboard wrappers
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/bin"
+    state: directory
+    mode: '0755'
+  when:
+    - laptop_manage_clipboard_tools | default(false) | bool
+    - not ansible_check_mode
+
+- name: Inspect existing clipboard wrapper paths
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/bin/{{ item }}"
+    checksum_algorithm: sha256
+  loop:
+    - pbcopy
+    - pbpaste
+  loop_control:
+    index_var: wrapper_index
+  register: laptop_clipboard_wrapper_stats
+  when: laptop_manage_clipboard_tools | default(false) | bool
+
+- name: Preserve conflicting clipboard wrapper files
+  ansible.builtin.assert:
+    that:
+      - not laptop_clipboard_wrapper_stats.results[wrapper_index].stat.exists or
+        laptop_clipboard_wrapper_stats.results[wrapper_index].stat.checksum ==
+        lookup('ansible.builtin.file', playbook_dir ~ '/../tooling/' ~ item, rstrip=False) | hash('sha256')
+    fail_msg: >-
+      Refusing to replace an existing user-managed {{ item }} command in ~/.local/bin.
+  loop:
+    - pbcopy
+    - pbpaste
+  loop_control:
+    index_var: wrapper_index
+  when: laptop_manage_clipboard_tools | default(false) | bool
+
+- name: Publish the declared pbcopy and pbpaste commands
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../tooling/{{ item }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.local/bin/{{ item }}"
+    mode: '0755'
+  loop:
+    - pbcopy
+    - pbpaste
+  when:
+    - laptop_manage_clipboard_tools | default(false) | bool
+    - not ansible_check_mode
+
+- name: Inspect the existing Screenshot application entry
+  ansible.builtin.stat:
+    path: "{{ laptop_screenshot_desktop_file }}"
+  register: laptop_screenshot_desktop_stat
+  when: laptop_manage_gnome_screenshot_launcher | default(false) | bool
+
+- name: Read an existing Screenshot application entry
+  ansible.builtin.slurp:
+    src: "{{ laptop_screenshot_desktop_file }}"
+  register: laptop_screenshot_desktop_existing
+  when:
+    - laptop_manage_gnome_screenshot_launcher | default(false) | bool
+    - laptop_screenshot_desktop_stat.stat.exists
+
+- name: Accept the current or known obsolete dotfiles Screenshot launcher
+  ansible.builtin.assert:
+    that:
+      - >-
+        (laptop_screenshot_desktop_existing.content | b64decode == laptop_screenshot_desktop_content) or
+        (
+          (laptop_screenshot_desktop_existing.content | b64decode | regex_search('(?m)^Name=Screenshot$')) is not none and
+          (laptop_screenshot_desktop_existing.content | b64decode | regex_search('(?m)^Exec=.*org\\.gnome\\.Shell\\.Screenshot\\.(InteractiveScreenshot|Screenshot)(\\s|$)')) is not none
+        )
+    fail_msg: >-
+      Refusing to replace an existing user-managed Screenshot launcher at
+      {{ laptop_screenshot_desktop_file }}. Only the known older dotfiles entry
+      that calls GNOME Shell's private Screenshot D-Bus interface can be upgraded.
+  when:
+    - laptop_manage_gnome_screenshot_launcher | default(false) | bool
+    - laptop_screenshot_desktop_stat.stat.exists
+
+- name: Install a searchable launcher for GNOME Shell Screenshot
+  ansible.builtin.copy:
+    dest: "{{ laptop_screenshot_desktop_file }}"
+    content: "{{ laptop_screenshot_desktop_content }}"
+    mode: '0644'
+  when: laptop_manage_gnome_screenshot_launcher | default(false) | bool

@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# Explicit entrypoint for the separate Ubuntu 26.04 profile.
+set -euo pipefail
+base=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+mode=${1---check}
+shift "$(( $# > 0 ? 1 : 0 ))"
+profile=
+install_packages=false
+install_apps=false
+install_albert=false
+install_mongodb=false
+install_google_cloud=false
+provision_emacs=false
+provision_lastpass=false
+provision_idrive=false
+install_additional_apps=false
+install_cli_enhancements=false
+install_foot=false
+install_clipboard_tools=false
+install_caffeine_extension=false
+install_task_runner=false
+install_validation_tools=false
+install_native_development=false
+install_screenshot_tools=false
+install_developer_cli=false
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --profile)
+            [[ $# -ge 2 ]] || { printf '%s\n' '--profile requires a value' >&2; exit 2; }
+            [[ -z "$profile" ]] || { printf '%s\n' 'Specify --profile only once' >&2; exit 2; }
+            profile=$2
+            shift
+            ;;
+        --install-packages) install_packages=true ;;
+        --install-apps) install_apps=true ;;
+        --install-albert) install_albert=true ;;
+        --install-mongodb) install_mongodb=true ;;
+        --install-google-cloud) install_google_cloud=true ;;
+        --provision-emacs) provision_emacs=true ;;
+        --provision-lastpass) provision_lastpass=true ;;
+        --provision-idrive) provision_idrive=true ;;
+        --install-additional-apps) install_additional_apps=true ;;
+        --install-cli-enhancements) install_cli_enhancements=true ;;
+        --install-foot) install_foot=true ;;
+        --install-clipboard-tools) install_clipboard_tools=true ;;
+        --install-caffeine-extension) install_caffeine_extension=true ;;
+        --install-task-runner) install_task_runner=true ;;
+        --install-validation-tools) install_validation_tools=true ;;
+        --install-native-development) install_native_development=true ;;
+        --install-screenshot-tools) install_screenshot_tools=true ;;
+        --install-developer-cli) install_developer_cli=true ;;
+        *) printf '%s\n' "Unexpected argument. Usage: $0 [--check|--apply|--syntax-check] [--profile minimal|full-recreation] [existing feature flags] [--install-cli-enhancements] [--install-native-development] [--install-developer-cli] [--install-screenshot-tools] [--install-foot] [--install-clipboard-tools] [--install-caffeine-extension] [--install-task-runner] [--install-validation-tools]" >&2; exit 2 ;;
+    esac
+    shift
+done
+case "$profile" in
+    '') ;;
+    minimal)
+        install_packages=true
+        ;;
+    full-recreation)
+        install_packages=true
+        install_apps=true
+        install_additional_apps=true
+        provision_emacs=true
+        provision_idrive=true
+        install_cli_enhancements=true
+        install_foot=true
+        install_clipboard_tools=true
+        install_caffeine_extension=true
+        install_task_runner=true
+        install_validation_tools=true
+        install_native_development=true
+        install_screenshot_tools=true
+        install_developer_cli=true
+        ;;
+    *) printf 'Unknown profile: %s (choose minimal or full-recreation)\n' "$profile" >&2; exit 2 ;;
+esac
+playbook="$base/../.hatch-resolute/bin/ansible-playbook"
+if [[ ! -x "$playbook" ]]; then
+    printf 'Resolute .hatch-resolute Ansible is missing. Run ./ansible/bootstrap-resolute.\n' >&2
+    exit 1
+fi
+cd "$base"
+export ANSIBLE_CONFIG="$base/resolute.cfg"
+case "$mode" in
+    --check) args=(--check --diff --ask-become-pass) ;;
+    --apply) args=(--ask-become-pass) ;;
+    --syntax-check) args=(--syntax-check) ;;
+    *) printf 'Unknown mode: %s\n' "$mode" >&2; exit 2 ;;
+esac
+if /usr/bin/python3 -c 'import sys; raise SystemExit(sys.version_info < (3, 9))'; then
+    target_python=/usr/bin/python3
+else
+    target_python=$("$base/../bootstrap-tools" --python-path) || {
+        printf 'System Python is older than 3.9 and the declared shared Python is unavailable. Run ./bootstrap-tools --apply first.\n' >&2
+        exit 1
+    }
+fi
+if [[ ! -x "$target_python" ]]; then
+    printf 'Ansible target interpreter is not executable: %s\n' "$target_python" >&2
+    exit 1
+fi
+printf 'Resolute profile target interpreter: %s\n' "$target_python" >&2
+extra_vars=$(/usr/bin/python3 - "$install_packages" "$install_apps" "$install_albert" "$install_mongodb" "$install_google_cloud" "$target_python" "$provision_emacs" "$provision_lastpass" "$install_additional_apps" "$provision_idrive" "$install_cli_enhancements" "$install_foot" "$install_clipboard_tools" "$install_caffeine_extension" "$install_task_runner" "$install_validation_tools" "$install_native_development" "$install_screenshot_tools" "$install_developer_cli" <<'PY'
+import json
+import sys
+
+(packages, apps, albert, mongo, cloud, python, emacs, lastpass,
+ extras, idrive, cli, foot, clipboard, caffeine, task_runner,
+ validation_tools, native_development, screenshot_tools, developer_cli) = sys.argv[1:]
+enabled = lambda value: value == 'true'
+apps, albert, mongo, cloud, extras = map(enabled, (apps, albert, mongo, cloud, extras))
+cli, foot, clipboard, caffeine = map(enabled, (cli, foot, clipboard, caffeine))
+task_runner = enabled(task_runner)
+validation_tools = enabled(validation_tools)
+native_development, screenshot_tools, developer_cli = map(enabled, (native_development, screenshot_tools, developer_cli))
+groups = ['base']
+if apps:
+    groups += ['containers', 'databases', 'haskell', 'desktop']
+if extras:
+    groups.append('additional_apps')
+if mongo:
+    groups.append('mongodb')
+if cli:
+    groups.append('cli_enhancements')
+if foot:
+    groups.append('foot_terminal')
+if clipboard:
+    groups.append('clipboard_tools')
+if task_runner:
+    groups.append('task_runner')
+if validation_tools:
+    groups.append('validation_tools')
+if native_development:
+    groups.append('native_development')
+if screenshot_tools:
+    groups.append('screenshot_tools')
+json.dump({
+    'laptop_manage_packages': enabled(packages) or apps or extras or mongo or cloud or cli or foot or clipboard or task_runner or validation_tools or native_development or screenshot_tools,
+    'laptop_manage_shell_tools': enabled(packages) or apps or extras or mongo or cloud or cli or foot or clipboard or task_runner or validation_tools or native_development or screenshot_tools,
+    'laptop_enabled_package_groups': groups,
+    'laptop_manage_kubectl': apps, 'laptop_manage_minikube': apps,
+    'laptop_manage_bruno': apps, 'laptop_manage_zoom': apps,
+    'laptop_manage_ulauncher': apps and not albert, 'laptop_manage_albert': albert,
+    'laptop_manage_chrome': apps, 'laptop_manage_firefox': apps,
+    'laptop_manage_gimp': apps, 'laptop_manage_spotify': apps,
+    'laptop_manage_parabolic': apps,
+    'laptop_manage_additional_apps': extras, 'laptop_manage_calibre': extras,
+    'laptop_manage_gnome_appearance': apps,
+    'laptop_manage_gnome_screenshot_launcher': apps,
+    'laptop_manage_mongodb': mongo, 'laptop_manage_google_cloud': cloud,
+    'ansible_python_interpreter': python, 'laptop_manage_emacs': enabled(emacs),
+    'laptop_manage_lastpass_extension': apps or enabled(lastpass),
+    'laptop_manage_idrive': enabled(idrive),
+    'laptop_manage_mise': enabled(emacs),
+    'laptop_manage_clipboard_tools': clipboard,
+    'laptop_manage_caffeine_extension': apps or caffeine,
+}, sys.stdout)
+PY
+)
+"$playbook" -i "$base/inventories/local.yml" "$base/resolute.yml" \
+    "${args[@]}" --extra-vars "$extra_vars"
+
+if [[ "$mode" != --syntax-check && ( "$install_developer_cli" == true || "$install_validation_tools" == true ) ]]; then
+    developer_tool_args=()
+    [[ "$install_developer_cli" != true ]] || developer_tool_args+=(--developer)
+    [[ "$install_validation_tools" != true ]] || developer_tool_args+=(--validation)
+    [[ "$mode" != --apply ]] || developer_tool_args+=(--apply)
+    "$base/../bootstrap-developer-tools" "${developer_tool_args[@]}"
+fi
+
+if [[ "$profile" == full-recreation && "$mode" != --syntax-check ]]; then
+    tool_mode=()
+    ruby_mode=--check
+    [[ "$mode" != --apply ]] || tool_mode=(--apply)
+    [[ "$mode" != --apply ]] || ruby_mode=--apply
+    "$base/../bootstrap-tools" "${tool_mode[@]}"
+    "$base/../bootstrap-node-tools" "${tool_mode[@]}"
+    "$base/../bootstrap-ruby-tools" "$ruby_mode"
+    "$base/../bootstrap-r-tools" "${tool_mode[@]}"
+fi

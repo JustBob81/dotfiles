@@ -85,16 +85,15 @@ def load_policy(path):
                            'classic': True, 'last_verified_version': '31.1'}:
         raise ValueError('Review Emacs installation policy before changing it')
     for name, entry in policy['binaries'].items():
-        prefixes = {'codex': 'https://github.com/openai/codex/releases/download/',
-                    'mise': 'https://github.com/jdx/mise/releases/download/'}
+        prefixes = {'codex': 'https://github.com/openai/codex/releases/download/'}
         if name not in prefixes or not entry['url'].startswith(prefixes[name]):
             raise ValueError('Unreviewed binary release source')
         if not re.fullmatch('[a-f0-9]{64}', entry['binary_sha256']):
             raise ValueError('A pinned executable digest is required')
         if not re.fullmatch(r'\d+\.\d+\.\d+', entry['version']):
             raise ValueError('A pinned binary version is required')
-    if set(policy['binaries']) != {'codex', 'mise'}:
-        raise ValueError('Codex and Mise declarations are required')
+    if set(policy['binaries']) != {'codex'}:
+        raise ValueError('The standalone Emacs policy must declare Codex only')
     codex = policy['binaries']['codex']
     if not re.fullmatch('[a-f0-9]{64}', codex['archive_sha256']):
         raise ValueError('A pinned complete Codex archive digest is required')
@@ -238,6 +237,9 @@ class EmacsTools:
         return env
 
     def inspect_checkout(self, changes, conflicts):
+        if not shutil.which('git'):
+            changes.append('install Git before inspecting or cloning the Emacs checkout')
+            return False
         if not self.checkout.exists() and not self.checkout.is_symlink():
             changes.append('clone full personal emacs.d repository at reviewed initial revision')
             return False
@@ -252,6 +254,78 @@ class EmacsTools:
             elif result.stdout.strip() != self.policy['checkout'][remote]:
                 conflicts.append('{} remote differs; preserve and review it'.format(remote))
         return True
+
+    def check_repository_access(self):
+        """Preflight SSH access before an unattended clone can fail opaquely."""
+        if not shutil.which('git'):
+            return {'status': 'git_missing', 'message':
+                    'Git is not installed, so private emacs.d access cannot be checked. '
+                    'Apply the minimal profile to install Git, then rerun the full-recreation check '
+                    'before applying Emacs provisioning.'}
+        if self.checkout.exists() or self.checkout.is_symlink():
+            result = command(['git', '-C', self.checkout, 'rev-parse', '--show-toplevel'], check=False)
+            if result.returncode == 0 and Path(result.stdout.strip()).resolve() == self.checkout.resolve():
+                return {'status': 'ready', 'message': 'The Emacs checkout already exists; no GitHub clone is needed.'}
+            return {'status': 'blocked', 'message':
+                    'The Emacs path exists but is not a valid checkout. Preserve it and resolve the path manually before provisioning.'}
+
+        env = dict(os.environ)
+        env['GIT_TERMINAL_PROMPT'] = '0'
+        env['GIT_SSH_COMMAND'] = (
+            'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes '
+            '-o CheckHostIP=no -o ConnectTimeout=8')
+        try:
+            result = command(['git', 'ls-remote', '--exit-code',
+                              self.policy['checkout']['origin'], 'HEAD'],
+                             env=env, check=False, timeout=15)
+            detail = (result.stderr + '\n' + result.stdout).strip()
+        except RuntimeError as error:
+            detail = str(error)
+            result = None
+
+        if result is not None and result.returncode == 0:
+            return {'status': 'ready', 'message':
+                    'GitHub SSH authentication and read access to the private emacs.d repository are ready.'}
+
+        lower = detail.lower()
+        if any(marker in lower for marker in [
+                'host key verification failed', 'remote host identification has changed',
+                'no ed25519 host key is known', 'no ecdsa host key is known',
+                'no rsa host key is known', 'no host key is known', 'host key is not known']):
+            message = (
+                'GitHub host-key verification is not ready. In the VM, run `ssh -T git@github.com`, '
+                'compare the displayed fingerprint with GitHub’s published fingerprints at '
+                'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints, '
+                'and accept it '
+                'only if it matches. Do not disable StrictHostKeyChecking. Then rerun this check.')
+            status = 'host_key_untrusted'
+        elif any(marker in lower for marker in [
+                'permission denied (publickey)', 'no supported authentication methods',
+                'authentication failed', 'repository not found',
+                'could not read from remote repository', 'ssh_askpass',
+                'could not open a connection to your authentication agent']):
+            message = (
+                'This SSH identity is not authorized to read the private emacs.d repository. For a full laptop setup, '
+                'add the public key to the owning GitHub account under Settings → SSH and GPG keys. For restricted '
+                'standalone/VM access, add it to JustBob81/emacs.d under Settings → Deploy keys with write access disabled. '
+                'Create or select a key without overwriting an existing one, load it in this terminal with '
+                '`eval "$(ssh-agent -s)"; ssh-add ~/.ssh/id_ed25519`, then verify with '
+                '`ssh -T git@github.com` and `git ls-remote git@github.com:JustBob81/emacs.d.git HEAD`, '
+                'then rerun this check. Keep the private key out of dotfiles and the seed ISO.')
+            status = 'deploy_key_missing'
+        elif any(marker in lower for marker in [
+                'could not resolve hostname', 'temporary failure in name resolution',
+                'connection timed out', 'connection refused', 'network is unreachable',
+                'could not resolve host', 'timed out after']):
+            message = ('GitHub could not be reached for the private emacs.d access check. Restore network/DNS '
+                       'access and rerun; no repository or credentials were changed.')
+            status = 'network_unavailable'
+        else:
+            message = ('Could not verify private emacs.d access before provisioning. Inspect the SSH/Git '
+                       'diagnostic, then verify `git ls-remote git@github.com:JustBob81/emacs.d.git HEAD`. '
+                       'Diagnostic: ' + (detail[-1200:] or 'no diagnostic was returned'))
+            status = 'access_unverified'
+        return {'status': status, 'message': message, 'diagnostic': detail[-1200:]}
 
     def package_state(self, snap):
         version = snap.get('version')
@@ -349,7 +423,11 @@ class EmacsTools:
                         continue
                 if not destination.is_symlink() or destination.resolve() != source.resolve():
                     changes.append('link ' + str(destination))
-            if versions and installed.get('mise') and not self.runtime_installed(versions):
+            mise = self.bin / 'mise'
+            mise_ready = mise.is_file() and command([mise, '--version'], check=False).returncode == 0
+            if not mise_ready:
+                changes.append('require shared Mise from bootstrap-mise-tools for the ACP runtime')
+            elif versions and not self.runtime_installed(versions):
                 changes.append('install manifest-selected Node and ACP adapter with isolated Mise')
             package = self.package_state(snap)
             if package['status'] in ['missing', 'patch-needed', 'compile-needed']:
@@ -448,13 +526,18 @@ class EmacsTools:
             raise ValueError('Provisioning refused:\n' + '\n'.join(before['conflicts']))
         if not before['snap']['installed']:
             raise ValueError('Install the declared Emacs Snap through the Ansible role first')
+        access = self.check_repository_access()
+        if access['status'] != 'ready':
+            raise ValueError(access['message'])
         self.ensure_checkout()
         # Inspect a fresh clone before executing its installer or changing global tools.
         inspected = self.audit()
         if inspected['conflicts']:
             raise ValueError('Checkout preflight failed:\n' + '\n'.join(inspected['conflicts']))
-        for name in ['codex', 'mise']:
-            self.ensure_binary(name)
+        self.ensure_binary('codex')
+        mise = self.bin / 'mise'
+        if not mise.is_file():
+            raise ValueError('Shared Mise is missing; run ./bootstrap-mise-tools --apply first')
         command(['/usr/bin/python3', 'tools/install-local.py'], cwd=self.checkout)
         versions = read_versions(self.checkout / self.policy['adapter_manifest'])
         if not self.runtime_installed(versions):
@@ -497,6 +580,8 @@ def main():
     modes.add_argument('--apply', action='store_true')
     modes.add_argument('--validate', action='store_true')
     modes.add_argument('--validate-acp', action='store_true', help='initialize and create an ACP session without any model prompt')
+    modes.add_argument('--check-repository-access', action='store_true',
+                       help='check private emacs.d SSH clone access without prompting or changing files')
     args = parser.parse_args()
     try:
         if os.geteuid() == 0:
@@ -504,7 +589,9 @@ def main():
         if platform.system() != 'Linux' or platform.machine() != 'x86_64':
             raise ValueError('Only Linux x86_64 is currently reviewed')
         tools = EmacsTools(load_policy(ROOT / 'config/emacs-tools.json'))
-        if args.validate_acp:
+        if args.check_repository_access:
+            report = tools.check_repository_access()
+        elif args.validate_acp:
             from acp_probe import probe_session
             report = probe_session(tools.bin / 'codex-acp', tools.checkout, tools.isolated_env())
         else:
