@@ -74,17 +74,16 @@ or repartition a disk.
 
 ### About commands in this checklist
 
-The signed ISO's package manifest includes providers for common diagnostics
-such as `nmcli`, `rfkill`, `ip`, `getent`, `bluetoothctl`, `lspci`, `libinput`,
-`lsusb`, `wpctl`, `fwupdmgr`, and `journalctl`. The live session is not the full
-installed profile, so still check command availability before using a tool.
-`pactl` is from the separate `pulseaudio-utils` package, which is not listed in
-the ISO manifest; `fprintd-list` is also not a required live-session command.
-A missing command means **that diagnostic is unavailable**; it does not mean
-the hardware failed. Use GNOME Settings/app-grid checks first, skip unavailable
-CLI diagnostics, and record a check as deferred only when the behavior itself
-could not be verified another way. Do not install packages in the live session
-just to complete this checklist.
+The signed ISO package manifest is a guide to the image contents, not a promise
+that every diagnostic executable is available in the running live session.
+For example, the tested session did not include the `libinput` command, although
+GNOME input worked; `pactl` (from `pulseaudio-utils`) was also absent. These are
+diagnostic results, not missing prerequisites. A missing command means
+**that diagnostic is unavailable**; it does not mean the hardware failed. Use
+GNOME Settings/app-grid checks first, skip unavailable CLI diagnostics, and
+record a check as deferred only when the behavior itself could not be verified
+another way. Do not install packages in the live session just to complete this
+checklist.
 
 This availability inventory is informational:
 
@@ -100,7 +99,7 @@ run_optional() {
 }
 
 for tool in nmcli rfkill ip getent bluetoothctl lspci libinput lsusb \
-            wpctl pactl fprintd-list fwupdmgr journalctl; do
+            wpctl pactl fwupdmgr journalctl; do
   if command -v "$tool" >/dev/null 2>&1; then
     printf 'available: %s (%s)\n' "$tool" "$(command -v "$tool")"
   else
@@ -148,12 +147,11 @@ detection; use the keyboard brightness keys and touchpad directly. These user
 visible checks are authoritative for this compatibility test. The optional
 `lspci`, `libinput`, and `lsusb` commands only add diagnostic detail.
 
-### Audio, microphone, camera, and fingerprint reader
+### Audio, microphone, and camera
 
 - [ ] Speakers play the Settings test sound at a normal volume.
 - [ ] Microphone input meter responds and a short recording is intelligible.
 - [ ] Webcam opens and produces a stable image, if a camera app is available.
-- [ ] Fingerprint reader is detected/usable if fingerprint login is required.
 
 ```sh
 run_optional wpctl status
@@ -161,7 +159,6 @@ run_optional pactl list short sinks
 run_optional pactl list short sources
 ls -l /dev/video* 2>/dev/null || echo 'No video device node found'
 run_optional lsusb
-run_optional fprintd-list "$USER"
 ```
 
 Use **Settings → Sound** for speaker and microphone tests. Search the app grid
@@ -169,11 +166,9 @@ for **Camera** or **Snapshot** to test the webcam. A listed USB device or
 `/dev/video*` node confirms detection, but still open the camera app to verify
 video. If the live image lacks a suitable camera app, mark the webcam check
 deferred rather than installing software during this hardware check. `pactl`
-and `fprintd-list` may not be installed on the live image; they are not
-prerequisites. Also, fingerprint login may not be configured in a live session:
-record whether the reader is detected if you can identify it, but do not treat
-live-session enrollment as a required pass condition unless fingerprint login
-is essential to your use.
+is an optional diagnostic and may not be installed on the live image. This
+laptop has no fingerprint scanner, so fingerprint enrollment and login are not
+part of the compatibility gate.
 
 ### Suspend, resume, battery, and charging
 
@@ -230,7 +225,6 @@ to a local file; this committed checklist stays generic.
 | Keyboard, touchpad, brightness | | |
 | Speakers and microphone | | |
 | Webcam | | |
-| Fingerprint reader | | |
 | Suspend/resume | | |
 | Battery and charging | | |
 | USB-C, dock, external display | | |

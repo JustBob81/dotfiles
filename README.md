@@ -74,7 +74,8 @@ reports manager updates and candidates from registered upstream feeds;
 command performs an Ubuntu release upgrade or changes version pins.
 
 Results below refer to the noted profile/revision and are scoped to those
-commands; they do not prove hardware support or a complete personal-data restore.
+commands. The physical live-USB result is recorded separately from VM
+provisioning and does not prove a complete personal-data restore.
 
 | Area | Revision / environment | Checks and result | Evidence |
 |---|---|---|---|
@@ -83,7 +84,7 @@ commands; they do not prove hardware support or a complete personal-data restore
 | Resolute Desktop baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (initial snapshot SHA256 `0fdf394e823bb40e4714f4d28e3e24700b417c8f150fdbde31128a19e12f75f8`) | `./ansible/vm-desktop-resolute/run`, manual Ubuntu install, then `provision-from-seed.sh`: profile setup, repeat `changed=0`, restart/login/shutdown passed | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` on the test host |
 | Resolute Full Recreation profile | Current working tree; 2026-11-28 | Runner shell syntax and Ansible playbook syntax passed. The expanded profile, optional package groups, Caffeine extension, clipboard wrappers, and all-app first/repeat applies still require a clean Desktop VM replay. | Current uncommitted dotfiles changes; no VM evidence yet |
 | Emacs/Codex and LastPass | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 | Emacs startup/shutdown, three ERT tests, authenticated ACP and interactive Agent Shell passed; LastPass policy and extension were confirmed by the user | Same Desktop VM evidence directory; exact regression commands are in [`docs/emacs-tools.md`](docs/emacs-tools.md); sign-in is manual |
-| XPS 13 9380 hardware | Physical laptop | Live-boot validation is still pending; no compatibility claim is made | Record Wi-Fi, suspend, graphics, audio, webcam, fingerprint, dock, display, battery, and firmware results after live boot |
+| XPS 13 9380 hardware | Physical laptop; 2026-12-06 | Applicable live-USB hardware checks passed; the laptop has no fingerprint scanner. Optional `libinput` and `pactl` commands were absent; GNOME and PipeWire checks were used. | [`docs/ubuntu-resolute-laptop-install-runbook.md`](docs/ubuntu-resolute-laptop-install-runbook.md#physical-xps-live-usb-check-2026-12-06) |
 
 The VM revisions and detailed acceptance scope are recorded in
 [`docs/ubuntu-26.04-profile.md`](docs/ubuntu-26.04-profile.md). VM evidence

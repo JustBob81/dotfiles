@@ -61,9 +61,9 @@ is at `~/.emacs.d/var/vm-desktop-resolute-20261117-051623`. The VM was shut down
 restarted, accepted a login, and shut down again. Emacs/Codex was provisioned
 in the guest; startup/shutdown, ERT, authenticated ACP, and interactive Agent
 Shell all passed. Agent-shell 20261113.1059 remains unpatched because the
-temporary patch does not support that version. This does not substitute for
-live-booting the XPS. The
-`ansible/vm-desktop-resolute/refresh-seed` helper updates the read-only `DOTFILES`
+temporary patch does not support that version. The physical XPS live-USB test
+passed on 2026-12-06; see the [installation runbook](ubuntu-resolute-laptop-install-runbook.md#physical-xps-live-usb-check-2026-12-06).
+The `ansible/vm-desktop-resolute/refresh-seed` helper updates the read-only `DOTFILES`
 disc for another provisioning pass without reinstalling the guest OS. An opt-in
 Firefox policy installed the removable LastPass extension in the guest. Firefox
 reported `ExtensionSettings` for `support@lastpass.com`, and the user confirmed
@@ -77,7 +77,7 @@ the enabled extension opened and worked.
 | Desktop baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, initial snapshot SHA256 `0fdf394e823bb40e4714f4d28e3e24700b417c8f150fdbde31128a19e12f75f8`, 2026-11-17 | Interactive 26.04.1 install, profile setup, repeat apply, restart/login/shutdown passed | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` on test host |
 | Optional app bundle | Dotfiles `6fb441284942cdfd153eab4d5e17fccb7886b0d1`, snapshot SHA256 `877e9b40f5a19334d1cd079f0de47032f62ed7adb45505c3c86393fddcb249bb`, 2026-11-28 | Selected applications were individually provisioned and checked; full clean-VM replay of the entire `--install-apps` bundle remains outstanding | Same guest directory plus local screenshots |
 | Emacs/Codex and LastPass | Desktop guest, 2026-11-17 | Startup/shutdown, three ERT tests, authenticated ACP, interactive Agent Shell, LastPass policy, and user-confirmed extension operation passed | Same guest evidence directory; sign-in is manual |
-| XPS 13 9380 hardware | Physical laptop | Live boot pending; no hardware compatibility claim | Record device and power checks when live media is available |
+| XPS 13 9380 hardware | Physical laptop; 2026-12-06 | Applicable live-USB hardware checks passed; the laptop has no fingerprint scanner. | Sanitized result in the [installation runbook](ubuntu-resolute-laptop-install-runbook.md#physical-xps-live-usb-check-2026-12-06) |
 
 The source checkout at that commit was dirty; the snapshot SHA256 identifies the
 exact archive passed to each guest. The VM evidence paths are local and not
@@ -102,9 +102,9 @@ independent Python 3.12/pipx/Hatch design.
 
 ## Work sequence and acceptance
 
-1. Inventory 26.04 hardware and OS facts in a live USB on the XPS:
-   Wi-Fi, suspend/resume, graphics, audio, webcam, fingerprint reader, dock/USB-C,
-   external display, battery, firmware and encrypted storage.
+1. Completed 2026-12-06: applicable 26.04 live-USB hardware checks on the XPS
+   passed. The laptop has no fingerprint scanner; see the installation runbook
+   for the sanitized result and optional diagnostics that were unavailable.
 2. Completed: the separate profile's release guard, maintained controller, and
    repository/package roles passed a clean Resolute cloud-image replay. Audit
    third-party repository support independently; default unverified vendors to absent.
@@ -113,9 +113,10 @@ independent Python 3.12/pipx/Hatch design.
    provisioning, startup/shutdown, ERT, authenticated ACP, and interactive Agent
    Shell also passed, as did LastPass policy recognition and extension use.
    Review the newer package warning and Snap recovery notes.
-4. Live-boot the laptop and compare hardware results with Focal. Back up and verify
-   user data and credentials before any in-place upgrade or reinstall decision.
+4. Before reinstalling, finish backup and restore verification, credential
+   recovery, and any remaining compatibility checks against the current Focal
+   system. No OS migration has been performed.
 
-Passing the VM establishes software repeatability, not laptop hardware support or
-successful migration. Keep those as separate acceptance gates. This branch is the
-profile foundation only; no OS upgrade has been performed.
+Passing the VM establishes software repeatability, not a successful migration.
+The separate physical live-USB hardware gate passed as recorded above. No OS
+migration has been performed.

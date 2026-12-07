@@ -129,5 +129,6 @@ backup selection, client log validation, and restore checks remain. See
    a fresh WaterRA environment from the restored source using the declared
    Python 3.9 line before treating the project as reproducible.
 2. Keep the Resolute VM package checks and convergence tests separate from the
-   physical laptop live-boot/hardware gate. Do not upgrade the Focal host as
-   part of this inventory work.
+   physical laptop live-boot/hardware gate, which passed on 2026-12-06. Do not
+   replace the Focal host until the install runbook's backup, restore, and
+   credential gates are satisfied.

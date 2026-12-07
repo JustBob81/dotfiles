@@ -197,8 +197,10 @@ replay and the interactive Desktop install/profile setup. The Desktop guest emit
 `RESOLUTE_DESKTOP_PROFILE_SETUP_COMPLETE` after its repeat package run passed
 `changed=0`. The guest then passed restart/login/shutdown and Emacs/Codex
 provisioning, startup/shutdown, ERT, authenticated ACP, and interactive Agent
-Shell checks. Next live-boot the XPS 13 9380 and check its hardware. Keep the
-validated Focal profile as-is.
+Shell checks. The XPS 13 9380's applicable Resolute live-USB hardware checks
+passed on 2026-12-06; this laptop has no fingerprint scanner. Keep the validated
+Focal profile as-is until the remaining backup, restore, credential, and PR
+gates are complete.
 Vendor repositories and packages need fresh compatibility review; do not carry
 Bionic/Focal endpoints forward by string substitution. See
 [the 26.04 profile milestone](ubuntu-26.04-profile.md).

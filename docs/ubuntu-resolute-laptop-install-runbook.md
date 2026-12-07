@@ -18,7 +18,7 @@ guide](https://ubuntu.com/desktop/docs/en/26.04/tutorial/install-ubuntu-desktop/
 Do not start the installation until every applicable item is confirmed:
 
 - Boot the current Resolute live USB on the XPS and record Wi-Fi, graphics,
-  display scaling, audio, webcam, fingerprint reader, suspend/resume, USB-C/dock,
+  display scaling, audio, webcam, suspend/resume, USB-C/dock,
   external display, battery, and firmware behavior. Stop if a required device
   does not work or the machine cannot resume reliably.
   Follow the detailed [live USB checklist](ubuntu-resolute-live-usb-checklist.md)
@@ -140,6 +140,27 @@ encryption mode (never the passphrase), hardware checks, backup/restore results,
 dotfiles commit, profile outputs, and any unresolved manual steps. Do not store
 passwords, passphrases, private keys, account tokens, or decrypted authinfo in
 this runbook. Update this document if the installer choices or profile change.
+
+### Physical XPS live-USB check — 2026-12-06
+
+- Booted the signed Ubuntu 26.04.1 Desktop image in **Try Ubuntu** mode; no
+  installation or internal-drive changes were made. The ISO SHA-256 matched
+  Canonical's signed `SHA256SUMS` entry:
+  `601e30fbf5d97759367c632e2c33630665039b7e2158fd068403da3ccf1bda1f`.
+- Wi-Fi, route, and DNS checks passed. The display adapter and `i915` driver,
+  PipeWire audio devices, webcam video devices, USB devices, and firmware
+  inventory were detected. Battery reported Full at 100%; the filtered kernel
+  error log had no entries.
+- The user confirmed the remaining applicable interactive hardware checks
+  passed, including display/input, audio/microphone/camera, Bluetooth, and
+  suspend/resume. Any peripherals not connected during the test remain deferred.
+- The live session did not include the optional `libinput` or `pactl` commands;
+  GNOME handled input and PipeWire handled audio without them. The user confirmed
+  that this laptop has no fingerprint scanner, so fingerprint checks are not
+  applicable.
+- No SSID, IP address, Bluetooth MAC address, drive serial, or raw diagnostic
+  output is retained in this repository. The corresponding PR comments were
+  removed to avoid publishing those identifiers.
 
 ### Disposable Desktop VM: offline shell migration — 2026-12-05
 
