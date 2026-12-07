@@ -4,8 +4,10 @@
 
 Build a separate Ubuntu 26.04.1 LTS profile on the `feature/ubuntu-26-04-profile`
 branch. Preserve the proven Focal profile until the new profile passes clean-VM and
-laptop hardware checks. Do not point the installed laptop at the new profile or
-upgrade it as part of this milestone.
+laptop hardware checks. Those checks now pass for the base profile, the main
+`--install-apps` bundle, and applicable XPS hardware. Keep the existing Focal
+installation and verified backup until the remaining recovery and migration
+gates are complete; this profile does not upgrade Focal in place.
 
 Ubuntu 26.04 LTS was released April 23, 2026; Canonical lists standard support
 through May 2031. Ubuntu 26.04.1 desktop was released August 27, 2026. Ubuntu
@@ -32,9 +34,10 @@ An initial separate profile entry point and repository policy now exist:
 `config/apt-repositories-resolute.json`. It manages only Ubuntu's own sources and
 a small package baseline; package installation is opt-in. The MongoDB source is
 declared separately and remains opt-in; Canonical partner entries are left untouched. The normal
-Focal entry point remains the default. The profile passed a clean Ubuntu 26.04.1
-Server replay and an interactive Desktop install; physical laptop hardware is a
-separate pending check.
+Focal entry point remains the default. The profile passed clean Ubuntu 26.04.1
+Server and Desktop baseline replays, the main `--install-apps` replay, and the
+physical XPS live-USB hardware check. The separately opted-in Full Recreation
+groups have not all been exercised together in one clean-VM apply.
 
 The eventual Focal-to-Resolute laptop replacement is covered by the
 [`Ubuntu laptop installation runbook`](ubuntu-resolute-laptop-install-runbook.md).
@@ -75,15 +78,16 @@ the enabled extension opened and worked.
 |---|---|---|---|
 | Server baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, snapshot SHA256 `1df86946d6638ba71f36f1ee7ef41ead953a8e451c2e255958cf1bf410a67fd6`, 2026-11-17 | Fresh 26.04.1 cloud image: syntax, check, package apply, repeat `changed=0 failed=0` passed | `~/.emacs.d/var/vm-resolute-20261117-045406` on test host |
 | Desktop baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, initial snapshot SHA256 `0fdf394e823bb40e4714f4d28e3e24700b417c8f150fdbde31128a19e12f75f8`, 2026-11-17 | Interactive 26.04.1 install, profile setup, repeat apply, restart/login/shutdown passed | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` on test host |
-| Optional app bundle | Dotfiles `6fb441284942cdfd153eab4d5e17fccb7886b0d1`, snapshot SHA256 `877e9b40f5a19334d1cd079f0de47032f62ed7adb45505c3c86393fddcb249bb`, 2026-11-28 | Selected applications were individually provisioned and checked; full clean-VM replay of the entire `--install-apps` bundle remains outstanding | Same guest directory plus local screenshots |
+| Main application bundle (`--install-apps`) | Dotfiles `acca3bc497adea4156a14c335d6378c7749b3862`, snapshot SHA256 `acc564b4956ebc51252000d260f6faa59b4bfb1bf7f871b91ad8cc0fc2e27b6c`, 2026-12-06 (local date) | Fresh 26.04.1 Desktop VM with Firefox absent: check mode, first apply, and repeat apply passed; repeat reported `changed=0 failed=0` (user-confirmed) | `~/.emacs.d/var/vm-desktop-resolute-20261207-032204` on test host; guest logs in `~/resolute-desktop-results` |
 | Emacs/Codex and LastPass | Desktop guest, 2026-11-17 | Startup/shutdown, three ERT tests, authenticated ACP, interactive Agent Shell, LastPass policy, and user-confirmed extension operation passed | Same guest evidence directory; sign-in is manual |
 | XPS 13 9380 hardware | Physical laptop; 2026-12-06 | Applicable live-USB hardware checks passed; the laptop has no fingerprint scanner. | Sanitized result in the [installation runbook](ubuntu-resolute-laptop-install-runbook.md#physical-xps-live-usb-check-2026-12-06) |
 
-The source checkout at that commit was dirty; the snapshot SHA256 identifies the
-exact archive passed to each guest. The VM evidence paths are local and not
-committed. Reproduce baseline checks with the runners above and a new evidence
-directory/disk. Incremental app checks do not satisfy the clean-VM app-bundle
-gate.
+The earlier baseline source checkout was dirty; its snapshot SHA256 identifies
+the exact archive passed to those guests. The 2026-12-07 app-bundle replay used
+the recorded `acca3bc` source commit. VM evidence paths are local and are not
+committed. The requested clean-VM `--install-apps` gate has passed. The broader
+Full Recreation profile also enables separately opted-in package and tooling
+groups; those groups have not been exercised together in a single clean-VM run.
 
 ## Controller and host Python
 

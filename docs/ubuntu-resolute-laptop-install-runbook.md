@@ -179,5 +179,19 @@ this runbook. Update this document if the installer choices or profile change.
 - After reboot, `ps -p $$ -o comm=` reported `zsh` and the account's configured
   shell was `/usr/bin/zsh`.
 - This validates the seed install and shell migration on a disposable Resolute
-  VM. It does not validate the physical XPS hardware, full application-bundle
-  replay, or personal-data restore.
+  VM. That run did not validate the physical XPS hardware, the full application
+  bundle, or personal-data restore; later checks are recorded below.
+
+### Disposable Desktop VM: `--install-apps` replay — 2026-12-06
+
+- Evidence directory: `~/.emacs.d/var/vm-desktop-resolute-20261207-032204`.
+- Dotfiles source commit: `acca3bc497adea4156a14c335d6378c7749b3862`;
+  source snapshot SHA-256:
+  `acc564b4956ebc51252000d260f6faa59b4bfb1bf7f871b91ad8cc0fc2e27b6c`.
+- On a fresh Ubuntu 26.04.1 Desktop VM, Firefox was absent for the
+  `--check --install-apps` run. Check mode, the first apply, and the repeat
+  apply all passed; the user confirmed the repeat reported `changed=0 failed=0`.
+- Guest command logs are in `~/resolute-desktop-results`. The evidence directory
+  and guest logs remain outside the repository. This run validates the main
+  `--install-apps` bundle; it does not combine every separate Full Recreation
+  opt-in group into a single apply or validate personal-data restoration.
