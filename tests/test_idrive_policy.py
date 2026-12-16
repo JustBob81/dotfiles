@@ -113,13 +113,39 @@ class PolicyTests(unittest.TestCase):
         import pwd
         username = pwd.getpwuid(os.getuid()).pw_name
         (self.home / username).symlink_to(self.profiles)
-        with patch.object(health, "PROFILES", self.home), patch("sys.argv", ["health"]), \
+        with patch.object(Path, "home", return_value=self.home), patch.object(health, "PROFILES", self.home), patch("sys.argv", ["health"]), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(health.main(), 0)
             self.job.write_text("invalid")
             self.assertEqual(health.main(), 1)
             self.job.unlink()
             self.assertEqual(health.main(), 1)
+
+    def test_user_profile_supersedes_previous_desktop_data(self):
+        current = self.home / ".config/idrive/user_profile"
+        current.mkdir(parents=True)
+        self.assertIn("found 0", self.audit(2))
+        migrated = current / "private-account/Backup/DefaultBackupSet"
+        shutil.copytree(self.folder, migrated)
+        self.job.write_text("broken old profile")
+        self.audit(0)
+        (migrated / "jobSummary.json").write_text("broken current profile")
+        self.audit(2)
+        (current / "another/Backup/DefaultBackupSet").mkdir(parents=True)
+        self.assertIn("found 2", self.audit(2))
+
+    def test_archive_opt_in(self):
+        config = self.home / "config"
+        config.mkdir()
+        for item in ("idrive-acl-roots.json", "idrive-backup-health.env", "systemd"):
+            (config / item).symlink_to(ROOT / "config" / item)
+        path = config / "idrive-backup-policy.json"
+        self.assertIs(self.policy["enable_authinfo_snapshot"], False)
+        path.write_text(json.dumps(dict(self.policy, enable_authinfo_snapshot=True)))
+        cli["validate"](config)
+        path.write_text(json.dumps(dict(self.policy, enable_authinfo_snapshot="false")))
+        with self.assertRaises(ValueError):
+            cli["validate"](config)
 
     def test_freshness(self):
         for changes, code in [({"status": "Failed"}, 1), ({"failed_count": 2}, 1),

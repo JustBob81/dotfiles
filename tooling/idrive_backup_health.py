@@ -12,6 +12,18 @@ import time
 PROFILES = Path("/opt/IDriveForLinux/idriveIt/user_profile")
 
 
+def online_sets(home, legacy_root=None):
+    """Use the migrated desktop layout exclusively once present."""
+    current = home / ".config/idrive"
+    if current.exists() or current.is_symlink():
+        # The 1.16 installer moves per-user state out of /opt. Do not let
+        # an old summary mask missing or ambiguous evidence after migration.
+        return list(current.glob("**/Backup/DefaultBackupSet"))
+    if legacy_root is None:
+        legacy_root = PROFILES / pwd.getpwuid(os.getuid()).pw_name
+    return list(legacy_root.glob("*/Backup/DefaultBackupSet"))
+
+
 def unique(pairs):
     result = {}
     for key, value in pairs:
@@ -56,8 +68,7 @@ def main():
     if not math.isfinite(args.max_age_hours) or args.max_age_hours <= 0:
         parser.error("expected a positive, finite maximum age")
     try:
-        root = PROFILES / pwd.getpwuid(os.getuid()).pw_name
-        jobs = list(root.glob("*/Backup/DefaultBackupSet"))
+        jobs = online_sets(Path.home())
         require(len(jobs) == 1, "expected one desktop profile")
         issues, detail = freshness(jobs[0], {"maximum_backup_age_hours": args.max_age_hours},
                                    time.time())

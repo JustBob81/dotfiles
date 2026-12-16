@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import os
-import pwd
 from pathlib import Path
 import re
 import subprocess
@@ -12,7 +11,7 @@ import time
 
 CONFIG = Path(__file__).resolve().parents[1] / "config"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from idrive_backup_health import PROFILES, freshness, read, require
+from idrive_backup_health import freshness, online_sets, read, require
 
 
 def names(items):
@@ -135,7 +134,7 @@ def snapshots(home, roots, now, limit):
     return issues, f"{len(roots)} ACL manifests and timer links inspected"
 
 
-def audit(policy, roots, home, profiles, diff=False):
+def audit(policy, roots, home, profiles=None, diff=False):
     now = time.time()
     failures = False
     unknown = False
@@ -155,7 +154,7 @@ def audit(policy, roots, home, profiles, diff=False):
             failures = True
 
     try:
-        folders = list(profiles.glob("*/Backup/DefaultBackupSet"))
+        folders = online_sets(home, profiles)
     except OSError:
         folders = []
     if len(folders) == 1:
@@ -186,7 +185,7 @@ def main():
     if args.validate:
         print("Policy, ACL roots, timer schedule and health age limit agree")
         return 0
-    return audit(policy, roots, Path.home(), PROFILES / pwd.getpwuid(os.getuid()).pw_name, args.diff)
+    return audit(policy, roots, Path.home(), diff=args.diff)
 
 
 if __name__ == "__main__":
