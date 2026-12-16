@@ -19,9 +19,14 @@ for module in dotbot dotbot-sudo dotbot-snap dotbot/lib/pyyaml; do
 done
 # Include changes to the installer and link declarations before committing.
 cp "$root/install" "$root/install.conf.yaml" "$work/checkout/"
-printf 'stock profile\n' > "$HOME/.bashrc"
+for file in .profile .bashrc .bash_logout; do
+    printf 'stock %s\n' "$file" > "$HOME/$file"
+done
 "$work/checkout/install" >/dev/null
-grep -Fxq 'stock profile' "$XDG_DATA_HOME"/dotfiles-tools/backups/dotfiles-shell-startup/*/.bashrc
+for file in .profile .bashrc .bash_logout; do
+    grep -Fxq "stock $file" "$XDG_DATA_HOME"/dotfiles-tools/backups/dotfiles-shell-startup/*/"$file"
+    test -L "$HOME/$file"
+done
 "$work/checkout/install" >/dev/null
 test -x "$HOME/.local/bin/prepare-gpg-migration-backup"
 test -f "$HOME/.config/systemd/user/idrive-snapshot.timer"
