@@ -53,14 +53,18 @@ mv SHA256SUMS.gpg.part SHA256SUMS.gpg
 gpgv --keyring /usr/share/keyrings/ubuntu-cloudimage-keyring.gpg SHA256SUMS.gpg SHA256SUMS
 expected=$(awk -v name="$image_name" '($2 == name || $2 == "*" name) {print $1}' SHA256SUMS)
 [[ "$expected" =~ ^[[:xdigit:]]{64}$ ]] || { printf 'No signed checksum entry for %s.\n' "$image_name" >&2; exit 1; }
-curl --fail --location --retry 4 --retry-connrefused --connect-timeout 20 --max-time 900 \
+if [[ -n ${DOTFILES_VM_BASE_IMAGE:-} ]]; then
+    cp --reflink=auto -- "$DOTFILES_VM_BASE_IMAGE" "$image_name.part"
+else
+    curl --fail --location --retry 4 --retry-connrefused --connect-timeout 20 --max-time 900 \
     "$image_url/$image_name" -o "$image_name.part"
+fi
 printf '%s  %s\n' "$expected" "$image_name.part" | sha256sum --check --status
 mv "$image_name.part" "$image_name"
 
 # Capture tracked plus non-ignored worktree files without copying Git metadata,
 # virtual environments, or ignored local data into the test guest.
-python3 - "$repo" "$base/dotfiles-snapshot.tar.gz" <<'PY'
+python3 - "$repo" "$base/dotfiles-snapshot.tar.gz" "$scope" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
@@ -88,17 +92,21 @@ paths = set()
 for item in tracked + untracked:
     if item and not (set(Path(item).parts) & excluded):
         paths.add(item)
+if sys.argv[3] == 'idrive':
+    for module in ('dotbot', 'dotbot-snap', 'dotbot-sudo'):
+        module_root = root / module
+        files = subprocess.check_output(
+            ['git', '-C', str(module_root), 'ls-files', '--recurse-submodules', '-z']
+        ).decode().split('\0')
+        if not (module_root / '.git').exists() or not any(files):
+            raise SystemExit('Initialize Dotbot submodules before the IDrive replay')
+        paths.update(module + '/' + name for name in files if name)
 with tarfile.open(destination, 'w:gz') as archive:
     for relative in sorted(paths):
         source = root / relative
         if source.exists() or source.is_symlink():
             archive.add(source, arcname=relative, recursive=False)
 PY
-if [[ "$scope" == idrive ]]; then
-    # Only tracked Dotbot sources, without submodule metadata or local configuration.
-    git -C "$repo/dotbot" archive --prefix=dotbot/ HEAD > dotbot.tar
-    git -C "$repo/dotbot/lib/pyyaml" archive --prefix=dotbot/lib/pyyaml/ HEAD > pyyaml.tar
-fi
 sha256sum dotfiles-snapshot.tar.gz > dotfiles-snapshot.sha256
 {
     printf 'branch: '; git -C "$repo" branch --show-current
@@ -191,10 +199,6 @@ for ((i=0; i<150; i++)); do
 done
 [[ "$ready" == true ]] || { printf '%s\n' 'Guest SSH did not become ready; inspect console.log.' >&2; exit 1; }
 ssh_guest 'cloud-init status --wait'
-if [[ "$scope" == idrive ]]; then
-    ssh_guest 'cat > /tmp/dotbot.tar' < dotbot.tar
-    ssh_guest 'cat > /tmp/pyyaml.tar' < pyyaml.tar
-fi
 scp -i "$base/id_ed25519" -P "$port" -o IdentitiesOnly=yes -o ForwardAgent=no \
     -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$base/known_hosts" \
     "$base/dotfiles-snapshot.tar.gz" "$base/dotfiles-snapshot.sha256" \

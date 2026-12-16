@@ -37,9 +37,8 @@ command -v hatch | tee "$HOME/vm-results/hatch-command.txt"
 if [[ ${1:-baseline} == idrive ]]; then
     phase 'Check IDrive provisioning on a clean guest without account access'
     if dpkg-query -W idriveforlinux >/dev/null 2>&1; then exit 1; fi
-    tar -xf /tmp/dotbot.tar
-    tar -xf /tmp/pyyaml.tar
-    .hatch-resolute/bin/python dotbot/bin/dotbot -c install.conf.yaml --only link
+    PATH="$PWD/.hatch-resolute/bin:$PATH" ./install --only link
+    PATH="$PWD/.hatch-resolute/bin:$PATH" ./install --only link
     export ANSIBLE_CONFIG="$PWD/ansible/resolute.cfg"
     play=(.hatch-resolute/bin/ansible-playbook -i ansible/inventories/local.yml
           ansible/resolute.yml --tags idrive_tools -e '{"laptop_manage_idrive":true}')
