@@ -10,8 +10,8 @@ BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cd "${BASEDIR}"
 if git -C "${BASEDIR}" rev-parse --show-toplevel >/dev/null 2>&1; then
-  git -C "${DOTBOT_DIR}" submodule sync --quiet --recursive
-  git submodule update --init --recursive "${DOTBOT_DIR}"
+  git submodule sync --quiet --recursive -- "${DOTBOT_DIR}" dotbot-sudo dotbot-snap
+  git submodule update --init --recursive -- "${DOTBOT_DIR}" dotbot-sudo dotbot-snap
 elif [[ ! -x "${BASEDIR}/${DOTBOT_DIR}/${DOTBOT_BIN}" ]]; then
   printf '%s\n' 'Dotbot is missing. Run ./install from a Git checkout or restore the complete dotfiles seed.' >&2
   exit 1
