@@ -1,4 +1,5 @@
 {
+  "enable_authinfo_snapshot": false,
   "include": [
     ".authinfo.gpg",
     "Calibre Library",

@@ -27,8 +27,9 @@ def validate(config):
     policy = read(config / "idrive-backup-policy.json")
     require(isinstance(policy, dict) and set(policy) == {
         "include", "exclude_directory_names", "schedule", "maximum_backup_age_hours",
-        "maximum_snapshot_age_hours"
+        "maximum_snapshot_age_hours", "enable_authinfo_snapshot"
     }, "invalid policy fields")
+    require(type(policy["enable_authinfo_snapshot"]) is bool, "expected boolean archive opt-in")
     include = names(policy["include"])
     exclude = names(policy["exclude_directory_names"])
     roots = names(read(config / "idrive-acl-roots.json"))
@@ -49,6 +50,10 @@ def validate(config):
             ["*-*-* " + schedule["snapshot_time"] + ":00"], "ACL timer differs from policy")
     limit = policy["maximum_snapshot_age_hours"]
     require(type(limit) is int and limit > 0, "invalid snapshot age")
+    if policy["enable_authinfo_snapshot"]:
+        archive = (config / "systemd/user/idrive-snapshot.timer").read_text()
+        require("Documents" in include and re.findall(r"^OnCalendar=(.*)$", archive, re.M) ==
+                ["*-*-* " + schedule["snapshot_time"] + ":00"], "archive needs Documents and matching schedule")
     age = policy["maximum_backup_age_hours"]
     require(type(age) is int and age > 0, "invalid backup age")
     env = (config / "idrive-backup-health.env").read_text()

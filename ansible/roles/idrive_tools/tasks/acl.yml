@@ -6,11 +6,11 @@
 
 - name: Install POSIX ACL utilities for permission recovery
   ansible.builtin.apt:
-    name: acl
+    name: [acl, file]
     state: present
     auto_install_module_deps: false
   become: true
-  when: "'acl' not in ansible_facts.packages"
+  when: "'acl' not in ansible_facts.packages or 'file' not in ansible_facts.packages"
 
 - name: Inspect user session and Dotbot ACL links
   ansible.builtin.stat:
@@ -22,6 +22,8 @@
     - "{{ ansible_facts.env.HOME }}/.config/systemd/user/idrive-backup-health.service"
     - "{{ ansible_facts.env.HOME }}/.config/systemd/user/idrive-backup-health.timer"
     - "{{ ansible_facts.env.HOME }}/.local/bin/idrive-backup-health"
+    - "{{ ansible_facts.env.HOME }}/.config/systemd/user/idrive-snapshot.service"
+    - "{{ ansible_facts.env.HOME }}/.config/systemd/user/idrive-snapshot.timer"
   register: idrive_acl_paths
 
 - name: Enable permission snapshots in a configured desktop session
@@ -91,6 +93,22 @@
         - idrive_acl_paths.results[3].stat.lnk_source | default('') == acl_units ~ '/idrive-backup-health.service'
         - idrive_acl_paths.results[4].stat.lnk_source | default('') == acl_units ~ '/idrive-backup-health.timer'
         - idrive_acl_paths.results[5].stat.lnk_source | default('') == acl_home ~ '/.dotfiles/tooling/idrive_backup_health.py'
+
+    - name: Configure encrypted credential archives only on explicit opt-in
+      when: (lookup('ansible.builtin.file', playbook_dir ~ '/../config/idrive-backup-policy.json') | from_json).enable_authinfo_snapshot
+      block:
+        - name: Require both Dotbot archive links
+          ansible.builtin.assert:
+            that:
+              - idrive_acl_paths.results[6].stat.lnk_source | default('') == acl_units ~ '/idrive-snapshot.service'
+              - idrive_acl_paths.results[7].stat.lnk_source | default('') == acl_units ~ '/idrive-snapshot.timer'
+
+        - name: Enable the encrypted credential snapshot timer
+          ansible.builtin.systemd_service:
+            scope: user
+            name: idrive-snapshot.timer
+            enabled: true
+            state: started
 
 - name: Explain deferred ACL setup outside a configured user session
   ansible.builtin.debug:

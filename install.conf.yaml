@@ -46,3 +46,9 @@
     ~/.config/systemd/user/idrive-acl@.timer:
       path: config/systemd/user/idrive-acl@.timer
       create: true
+    ~/.config/systemd/user/idrive-snapshot.service:
+      path: config/systemd/user/idrive-snapshot.service
+      create: true
+    ~/.config/systemd/user/idrive-snapshot.timer:
+      path: config/systemd/user/idrive-snapshot.timer
+      create: true
