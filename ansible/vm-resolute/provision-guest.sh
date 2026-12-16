@@ -34,6 +34,39 @@ command -v hatch | tee "$HOME/vm-results/hatch-command.txt"
 ./ansible/bootstrap-resolute | tee "$HOME/vm-results/controller-bootstrap.log"
 ./ansible/run-resolute --syntax-check | tee "$HOME/vm-results/syntax-check.log"
 
+if [[ ${1:-baseline} == idrive ]]; then
+    phase 'Check IDrive provisioning on a clean guest without account access'
+    if dpkg-query -W idriveforlinux >/dev/null 2>&1; then exit 1; fi
+    tar -xf /tmp/dotbot.tar
+    tar -xf /tmp/pyyaml.tar
+    .hatch-resolute/bin/python dotbot/bin/dotbot -c install.conf.yaml --only link
+    export ANSIBLE_CONFIG="$PWD/ansible/resolute.cfg"
+    play=(.hatch-resolute/bin/ansible-playbook -i ansible/inventories/local.yml
+          ansible/resolute.yml --tags idrive_tools -e '{"laptop_manage_idrive":true}')
+    "${play[@]}" --check --diff | tee "$HOME/vm-results/check.log"
+    phase 'Install IDrive and inspect the user timers'
+    "${play[@]}" | tee "$HOME/vm-results/apply-first.log"
+    test -x /opt/IDriveForLinux/idriveforlinux
+    entry="$HOME/.config/autostart/idriveforlinux.desktop"
+    test -s "$entry"
+    printf '\n# Keep local startup preferences\n' >> "$entry"
+    sha256sum "$entry" > "$HOME/startup.sha256"
+    phase 'Check IDrive convergence and preserve a modified startup file'
+    "${play[@]}" | tee "$HOME/vm-results/apply-repeat.log"
+    grep -Eq 'localhost .*changed=0 .*unreachable=0 .*failed=0' "$HOME/vm-results/apply-repeat.log"
+    sha256sum -c "$HOME/startup.sha256"
+    systemctl --user is-active idrive-backup-health.timer
+    if systemctl --user is-enabled --quiet idrive-snapshot.timer; then exit 1; fi
+    mkdir -p "$HOME/scan"
+    systemctl --user is-active idrive-acl@scan.timer
+    systemctl --user start idrive-acl@scan.service
+    test -s "$HOME/IDriveACLs/scan.acl"
+    bash tests/test_idrive_acl.sh
+    bash tests/test_idrive_snapshot.sh
+    phase 'RESOLUTE_IDRIVE_REPLAY_COMPLETE'
+    exit 0
+fi
+
 phase 'Check mode against fresh Resolute'
 printf '\n' | ./ansible/run-resolute --check | tee "$HOME/vm-results/check.log"
 
