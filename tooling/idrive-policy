@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Compare reviewed IDrive policy with local evidence. Never modify client state."""
+import argparse
+import hashlib
+import os
+import pwd
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+CONFIG = Path(__file__).resolve().parents[1] / "config"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from idrive_backup_health import PROFILES, freshness, read, require
+
+
+def names(items):
+    require(isinstance(items, list) and items and
+            all(isinstance(x, str) and re.fullmatch(r"[.A-Za-z0-9_][. A-Za-z0-9_-]*", x)
+                and x not in (".", "..") and x == x.strip() for x in items)
+            and len(set(items)) == len(items), "expected unique home-relative names")
+    return set(items)
+
+
+def validate(config):
+    policy = read(config / "idrive-backup-policy.json")
+    require(isinstance(policy, dict) and set(policy) == {
+        "include", "exclude_directory_names", "schedule", "maximum_backup_age_hours",
+        "maximum_snapshot_age_hours"
+    }, "invalid policy fields")
+    include = names(policy["include"])
+    exclude = names(policy["exclude_directory_names"])
+    roots = names(read(config / "idrive-acl-roots.json"))
+    require(not include & exclude and roots <= include and "IDriveACLs" in include
+            and not roots & {"IDriveACLs", ".authinfo.gpg", "key-recovery"}
+            and not include & {".authinfo", ".gnupg", ".ssh"},
+            "check ACL coverage, exclusions and protected paths")
+    schedule = policy["schedule"]
+    require(isinstance(schedule, dict) and set(schedule) ==
+            {"frequency", "snapshot_time", "backup_time"} and schedule["frequency"] == "daily",
+            "expected daily schedule")
+    for key in ("snapshot_time", "backup_time"):
+        require(isinstance(schedule[key], str) and
+                re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", schedule[key]), "invalid time")
+    require(schedule["snapshot_time"] < schedule["backup_time"], "check snapshot ordering")
+    timer = (config / "systemd/user/idrive-acl@.timer").read_text()
+    require(re.findall(r"^OnCalendar=(.*)$", timer, re.M) ==
+            ["*-*-* " + schedule["snapshot_time"] + ":00"], "ACL timer differs from policy")
+    limit = policy["maximum_snapshot_age_hours"]
+    require(type(limit) is int and limit > 0, "invalid snapshot age")
+    age = policy["maximum_backup_age_hours"]
+    require(type(age) is int and age > 0, "invalid backup age")
+    env = (config / "idrive-backup-health.env").read_text()
+    require(re.findall(r"^IDRIVE_BACKUP_MAX_AGE_HOURS=(.*)$", env, re.M) == [str(age)],
+            "health threshold differs from policy")
+    return policy, roots
+
+
+def recovery_files(directory):
+    """Inspect the reviewed layout and ciphertext without importing or decrypting keys."""
+    if directory.is_symlink() or not directory.is_dir():
+        return False
+    paths = set(directory.iterdir())
+    for path in paths | {directory}:
+        info = path.lstat()
+        if info.st_uid != os.getuid() or info.st_mode & 0o077:
+            return False
+        if path != directory and (path.is_symlink() or not path.is_file() or info.st_nlink != 1):
+            return False
+    archives = {p for p in paths if re.fullmatch(
+        r"gpg-key-backup-[0-9]{8}T[0-9]{6}Z\.tar\.gz\.gpg", p.name)}
+    if not archives or paths != archives | {Path(str(p) + ".sha256") for p in archives}:
+        return False
+    for archive in archives:
+        kind = subprocess.check_output(["file", "-b", "--", str(archive)],
+                                       env=dict(os.environ, LC_ALL="C"))
+        if b"GPG symmetrically encrypted data" not in kind:
+            return False
+        # Older sidecars refer to a temporary path. Never follow that path.
+        digest = hashlib.sha256()
+        with archive.open("rb") as stream:
+            for block in iter(lambda: stream.read(65536), b""):
+                digest.update(block)
+        sidecar = Path(str(archive) + ".sha256")
+        if sidecar.stat().st_size > 4096 or not re.fullmatch(
+                digest.hexdigest().encode() + rb" [ *][^\n]+\n?", sidecar.read_bytes()):
+            return False
+    return True
+
+
+def selection(folder, home, policy):
+    data = read(folder / "BackupsetFile.enc.json")
+    require(isinstance(data, dict) and all(Path(k).is_absolute() and isinstance(v, dict)
+                                          for k, v in data.items()), "unknown selection format")
+    actual = {Path(k) for k in data}
+    expected = {home / name for name in policy["include"]}
+    issues = ["missing selection " + p.name for p in sorted(expected - actual)]
+    issues += ["source missing " + p.name for p in sorted(expected) if not p.exists()]
+    if "key-recovery" in policy["include"] and not recovery_files(home / "key-recovery"):
+        issues.append("review key-recovery contents, encryption format, checksums and permissions")
+    extra = actual - expected
+    if home / "key-recovery" in extra:
+        issues.append("key-recovery selected. Verify independent recovery before changing coverage.")
+        extra.remove(home / "key-recovery")
+    if extra:
+        issues.append(f"{len(extra)} additional selections. Review Backup > Modify locally.")
+    return issues, f"{len(actual & expected)}/{len(expected)} expected paths selected"
+
+
+def snapshots(home, roots, now, limit):
+    issues = []
+    directory = home / "IDriveACLs"
+    if (directory.is_symlink() or not directory.is_dir()
+            or directory.stat().st_mode & 0o077 or directory.stat().st_uid != os.getuid()):
+        return ["missing or nonprivate IDriveACLs directory"], ""
+    for name in sorted(roots):
+        unit = subprocess.check_output(["systemd-escape", "--", name], text=True).strip()
+        path = directory / (unit + ".acl")
+        if path.is_symlink() or not path.is_file():
+            issues.append("missing or linked ACL manifest for " + name)
+            continue
+        info = path.stat()
+        if (info.st_mode & 0o077 or info.st_uid != os.getuid() or not info.st_size
+                or not 0 <= now - info.st_mtime <= limit * 3600):
+            issues.append("nonprivate, empty or stale ACL manifest for " + name)
+        link = home / ".config/systemd/user/timers.target.wants" / ("idrive-acl@" + unit + ".timer")
+        if not link.is_symlink() or not link.exists() or link.resolve() != CONFIG / "systemd/user/idrive-acl@.timer":
+            issues.append("missing timer enablement link for " + name)
+    return issues, f"{len(roots)} ACL manifests and timer links inspected"
+
+
+def audit(policy, roots, home, profiles, diff=False):
+    now = time.time()
+    failures = False
+    unknown = False
+
+    def check(label, function, *args):
+        nonlocal failures, unknown
+        try:
+            issues, detail = function(*args)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            print("UNKNOWN", label, "unreadable or unsupported evidence")
+            unknown = True
+            return
+        if detail and not diff:
+            print("INFO", detail)
+        for issue in issues:
+            print("REVIEW", issue)
+            failures = True
+
+    try:
+        folders = list(profiles.glob("*/Backup/DefaultBackupSet"))
+    except OSError:
+        folders = []
+    if len(folders) == 1:
+        check("selection", selection, folders[0], home, policy)
+        check("freshness", freshness, folders[0], policy, now)
+    else:
+        print("UNKNOWN expected one desktop online backup set, found", len(folders))
+        unknown = True
+    check("snapshots", snapshots, home, roots, now, policy["maximum_snapshot_age_hours"])
+    print("MANUAL verify independent passphrase access and an offline recovery copy")
+    print("MANUAL verify daily upload at", policy["schedule"]["backup_time"], "in Scheduler")
+    print("MANUAL verify directory exclusions in Settings:", ", ".join(policy["exclude_directory_names"]))
+    return 2 if unknown else int(failures)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--validate", action="store_true", help="offline policy checks only")
+    modes.add_argument("--check", action="store_true", help="show local evidence (default)")
+    modes.add_argument("--diff", action="store_true", help="only discrepancies and manual checks")
+    args = parser.parse_args()
+    try:
+        policy, roots = validate(CONFIG)
+    except (OSError, ValueError) as error:
+        print("Invalid IDrive policy:", error, file=sys.stderr)
+        return 2
+    if args.validate:
+        print("Policy, ACL roots, timer schedule and health age limit agree")
+        return 0
+    return audit(policy, roots, Path.home(), PROFILES / pwd.getpwuid(os.getuid()).pw_name, args.diff)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
