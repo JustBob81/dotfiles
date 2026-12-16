@@ -40,3 +40,9 @@
     ~/.config/idrive-backup-health.env:
       path: config/idrive-backup-health.env
       create: true
+    ~/.config/systemd/user/idrive-acl@.service:
+      path: config/systemd/user/idrive-acl@.service
+      create: true
+    ~/.config/systemd/user/idrive-acl@.timer:
+      path: config/systemd/user/idrive-acl@.timer
+      create: true

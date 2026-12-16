@@ -1,12 +1,24 @@
 ---
+- name: Validate reviewed IDrive backup policy before provisioning
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ playbook_dir }}/../tooling/idrive-policy"
+      - --validate
+  delegate_to: localhost
+  changed_when: false
+  check_mode: false
+  when: laptop_manage_idrive | default(false) | bool
+  tags: [idrive_acl]
+
 - name: Require the reviewed IDrive package policy
   ansible.builtin.assert:
     that:
-      - laptop_application_packages.idrive.package_name == 'idriveforlinux'
-      - laptop_application_packages.idrive.version == '1.13.0'
-      - laptop_application_packages.idrive.architecture == 'amd64'
-      - laptop_application_packages.idrive.deb_url == 'https://www.idrivedownloads.com/downloads/linux/linux-desktop/IDriveForLinux.deb?ctag=07192025'
-      - laptop_application_packages.idrive.sha256 is match('^[a-f0-9]{64}$')
+      - laptop_idrive_package.package_name == 'idriveforlinux'
+      - laptop_idrive_package.version == '1.15.0'
+      - laptop_idrive_package.architecture == 'amd64'
+      - laptop_idrive_package.deb_url == 'https://www.idrivedownloads.com/downloads/linux/linux-desktop/IDriveForLinux.deb?ctag=07192025'
+      - laptop_idrive_package.sha256 is match('^[a-f0-9]{64}$')
     fail_msg: Review the IDrive package metadata, official URL, and SHA-256 before provisioning.
   when: laptop_manage_idrive | default(false) | bool
 
@@ -22,7 +34,7 @@
     that:
       - >-
         'idriveforlinux' not in ansible_facts.packages or
-        ansible_facts.packages['idriveforlinux'][0].version == laptop_application_packages.idrive.version
+        ansible_facts.packages['idriveforlinux'][0].version == laptop_idrive_package.version
     fail_msg: >-
       A different idriveforlinux version is already installed. Preserve it and
       review the upgrade path manually before changing the account-bearing client.
@@ -32,7 +44,7 @@
   ansible.builtin.debug:
     msg: >-
       Would install the checksum-verified IDrive desktop package
-      {{ laptop_application_packages.idrive.version }}. Account sign-in, MFA,
+      {{ laptop_idrive_package.version }}. Account sign-in, MFA,
       encryption-key selection, backup-set selection, and scheduling remain manual.
   changed_when: true
   when:
@@ -40,25 +52,25 @@
     - laptop_manage_idrive | default(false) | bool
     - >-
       'idriveforlinux' not in ansible_facts.packages or
-      ansible_facts.packages['idriveforlinux'][0].version != laptop_application_packages.idrive.version
+      ansible_facts.packages['idriveforlinux'][0].version != laptop_idrive_package.version
 
 - name: Inspect the cached IDrive Debian package
   ansible.builtin.stat:
-    path: "/var/cache/dotfiles/idriveforlinux_{{ laptop_application_packages.idrive.version }}_amd64.deb"
+    path: "/var/cache/dotfiles/idriveforlinux_{{ laptop_idrive_package.version }}_amd64.deb"
     checksum_algorithm: sha256
   register: laptop_idrive_artifact
   when:
     - laptop_manage_idrive | default(false) | bool
     - >-
       'idriveforlinux' not in ansible_facts.packages or
-      ansible_facts.packages['idriveforlinux'][0].version != laptop_application_packages.idrive.version
+      ansible_facts.packages['idriveforlinux'][0].version != laptop_idrive_package.version
 
 - name: Preserve a conflicting cached IDrive package
   ansible.builtin.assert:
     that:
       - >-
         not laptop_idrive_artifact.stat.exists or
-        laptop_idrive_artifact.stat.checksum == laptop_application_packages.idrive.sha256
+        laptop_idrive_artifact.stat.checksum == laptop_idrive_package.sha256
     fail_msg: >-
       A file already exists at the managed IDrive cache path with a different
       SHA-256. Review it manually; provisioning will preserve it.
@@ -66,7 +78,7 @@
     - laptop_manage_idrive | default(false) | bool
     - >-
       'idriveforlinux' not in ansible_facts.packages or
-      ansible_facts.packages['idriveforlinux'][0].version != laptop_application_packages.idrive.version
+      ansible_facts.packages['idriveforlinux'][0].version != laptop_idrive_package.version
 
 - name: Create the managed IDrive package cache
   ansible.builtin.file:
@@ -81,13 +93,13 @@
     - laptop_manage_idrive | default(false) | bool
     - >-
       'idriveforlinux' not in ansible_facts.packages or
-      ansible_facts.packages['idriveforlinux'][0].version != laptop_application_packages.idrive.version
+      ansible_facts.packages['idriveforlinux'][0].version != laptop_idrive_package.version
 
 - name: Download the checksum-verified IDrive desktop package
   ansible.builtin.get_url:
-    url: "{{ laptop_application_packages.idrive.deb_url }}"
-    dest: "/var/cache/dotfiles/idriveforlinux_{{ laptop_application_packages.idrive.version }}_amd64.deb"
-    checksum: "sha256:{{ laptop_application_packages.idrive.sha256 }}"
+    url: "{{ laptop_idrive_package.deb_url }}"
+    dest: "/var/cache/dotfiles/idriveforlinux_{{ laptop_idrive_package.version }}_amd64.deb"
+    checksum: "sha256:{{ laptop_idrive_package.sha256 }}"
     owner: root
     group: root
     mode: "0644"
@@ -97,7 +109,7 @@
     - laptop_manage_idrive | default(false) | bool
     - >-
       'idriveforlinux' not in ansible_facts.packages or
-      ansible_facts.packages['idriveforlinux'][0].version != laptop_application_packages.idrive.version
+      ansible_facts.packages['idriveforlinux'][0].version != laptop_idrive_package.version
     - not laptop_idrive_artifact.stat.exists
 
 - name: Read the cached IDrive Debian package identity
@@ -105,7 +117,7 @@
     argv:
       - dpkg-deb
       - -f
-      - "/var/cache/dotfiles/idriveforlinux_{{ laptop_application_packages.idrive.version }}_amd64.deb"
+      - "/var/cache/dotfiles/idriveforlinux_{{ laptop_idrive_package.version }}_amd64.deb"
       - Package
       - Version
       - Architecture
@@ -116,31 +128,31 @@
     - laptop_manage_idrive | default(false) | bool
     - >-
       'idriveforlinux' not in ansible_facts.packages or
-      ansible_facts.packages['idriveforlinux'][0].version != laptop_application_packages.idrive.version
+      ansible_facts.packages['idriveforlinux'][0].version != laptop_idrive_package.version
 
 - name: Require the declared IDrive Debian package identity
   ansible.builtin.assert:
     that:
       - >-
         laptop_idrive_package_identity.stdout_lines[0] ==
-        ('Package: ' ~ laptop_application_packages.idrive.package_name)
+        ('Package: ' ~ laptop_idrive_package.package_name)
       - >-
         laptop_idrive_package_identity.stdout_lines[1] ==
-        ('Version: ' ~ laptop_application_packages.idrive.version)
+        ('Version: ' ~ laptop_idrive_package.version)
       - >-
         laptop_idrive_package_identity.stdout_lines[2] ==
-        ('Architecture: ' ~ laptop_application_packages.idrive.architecture)
+        ('Architecture: ' ~ laptop_idrive_package.architecture)
     fail_msg: The checksum-pinned IDrive artifact metadata does not match the declaration.
   when:
     - not ansible_check_mode
     - laptop_manage_idrive | default(false) | bool
     - >-
       'idriveforlinux' not in ansible_facts.packages or
-      ansible_facts.packages['idriveforlinux'][0].version != laptop_application_packages.idrive.version
+      ansible_facts.packages['idriveforlinux'][0].version != laptop_idrive_package.version
 
 - name: Install IDrive from the checksum-verified Debian package
   ansible.builtin.apt:
-    deb: "/var/cache/dotfiles/idriveforlinux_{{ laptop_application_packages.idrive.version }}_amd64.deb"
+    deb: "/var/cache/dotfiles/idriveforlinux_{{ laptop_idrive_package.version }}_amd64.deb"
     state: present
     fail_on_autoremove: true
     auto_install_module_deps: false
@@ -150,7 +162,7 @@
     - laptop_manage_idrive | default(false) | bool
     - >-
       'idriveforlinux' not in ansible_facts.packages or
-      ansible_facts.packages['idriveforlinux'][0].version != laptop_application_packages.idrive.version
+      ansible_facts.packages['idriveforlinux'][0].version != laptop_idrive_package.version
 
 - name: Refresh package facts after IDrive installation
   ansible.builtin.package_facts:
@@ -163,7 +175,7 @@
   ansible.builtin.assert:
     that:
       - "'idriveforlinux' in ansible_facts.packages"
-      - ansible_facts.packages['idriveforlinux'][0].version == laptop_application_packages.idrive.version
+      - ansible_facts.packages['idriveforlinux'][0].version == laptop_idrive_package.version
     fail_msg: IDrive did not converge to the declared package version.
   when:
     - not ansible_check_mode
@@ -178,3 +190,8 @@
   when:
     - not ansible_check_mode
     - laptop_manage_idrive | default(false) | bool
+
+- name: Configure IDrive ACL snapshots on both desktop profiles
+  ansible.builtin.import_tasks: acl.yml
+  when: laptop_manage_idrive | default(false) | bool
+  tags: [idrive_acl]

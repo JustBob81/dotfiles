@@ -29,6 +29,37 @@ class FoundationTests(unittest.TestCase):
                                   env={**os.environ, 'PATH': directory + ':' + os.environ['PATH']},
                                   capture_output=True, text=True, cwd='/tmp')
 
+    def test_idrive_is_explicit(self):
+        for mode in ('--check', '--apply'):
+            result = self.run_wrapper(mode, '--provision-idrive')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            args = json.loads(result.stdout)['args']
+            self.assertEqual('--check' in args, mode == '--check')
+            self.assertTrue(json.loads(args[-1])['laptop_manage_idrive'])
+        self.assertEqual(self.run_wrapper('--provision-idrive-invalid').returncode, 2)
+
+    def test_idrive_acl_policy_is_shared_by_both_profiles(self):
+        for profile in ('laptop', 'resolute'):
+            play = yaml.safe_load((ROOT / 'ansible' / (profile + '.yml')).read_text())[0]
+            self.assertIn('idrive_tools', [role['role'] for role in play['roles']])
+        tasks = ROOT / 'ansible/roles/idrive_tools/tasks'
+        include = next(task for task in yaml.safe_load((tasks / 'main.yml').read_text())
+                       if task.get('ansible.builtin.import_tasks') == 'acl.yml')
+        self.assertIn('laptop_manage_idrive', include['when'])
+        self.assertIn('idrive_acl', include['tags'])
+        self.assertTrue(yaml.safe_load((tasks / 'acl.yml').read_text()))
+        names = json.loads((ROOT / 'config/idrive-acl-roots.json').read_text())
+        self.assertEqual(len(names), len(set(names)))
+        self.assertTrue(names)
+        for name in names:
+            self.assertRegex(name, r'^[A-Za-z0-9][A-Za-z0-9_ ]*$')
+            self.assertNotEqual(name, 'IDriveACLs')
+        links = yaml.safe_load((ROOT / 'install.conf.yaml').read_text())[-1]['link']
+        for suffix in ('timer', 'service'):
+            path = 'config/systemd/user/idrive-acl@.' + suffix
+            self.assertEqual(links['~/.' + path]['path'], path)
+            self.assertTrue((ROOT / path).is_file())
+
     def test_preview_is_default_even_from_another_directory(self):
         result = self.run_wrapper()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -36,7 +67,7 @@ class FoundationTests(unittest.TestCase):
         self.assertIn('--check', call['args'])
         self.assertIn('--diff', call['args'])
         self.assertEqual(call['config'], str(self.wrapper_root / 'ansible/ansible.cfg'))
-        self.assertEqual(json.loads(call['args'][-1]), {'laptop_manage_packages': False, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False, 'laptop_manage_mise': False, 'laptop_manage_lastpass_extension': False})
+        self.assertEqual(json.loads(call['args'][-1]), {'laptop_manage_packages': False, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False, 'laptop_manage_mise': False, 'laptop_manage_lastpass_extension': False, 'laptop_manage_idrive': False})
 
     def test_application_requires_explicit_mode(self):
         result = self.run_wrapper('--apply')
@@ -44,14 +75,14 @@ class FoundationTests(unittest.TestCase):
         args = json.loads(result.stdout)['args']
         self.assertNotIn('--check', args)
         self.assertIn('--ask-become-pass', args)
-        self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': False, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False, 'laptop_manage_mise': False, 'laptop_manage_lastpass_extension': False})
+        self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': False, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False, 'laptop_manage_mise': False, 'laptop_manage_lastpass_extension': False, 'laptop_manage_idrive': False})
 
     def test_package_management_is_explicit(self):
         result = self.run_wrapper('--check', '--install-packages')
         self.assertEqual(result.returncode, 0, result.stderr)
         args = json.loads(result.stdout)['args']
         self.assertIn('--check', args)
-        self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': True, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False, 'laptop_manage_mise': False, 'laptop_manage_lastpass_extension': False})
+        self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': True, 'laptop_manage_shared_tools': False, 'laptop_manage_emacs': False, 'laptop_manage_mise': False, 'laptop_manage_lastpass_extension': False, 'laptop_manage_idrive': False})
 
     def test_shared_tool_provisioning_requires_explicit_flag(self):
         result = self.run_wrapper('--check', '--provision-tools')
@@ -59,7 +90,7 @@ class FoundationTests(unittest.TestCase):
         args = json.loads(result.stdout)['args']
         self.assertIn('--check', args)
         self.assertEqual(json.loads(args[-1]),
-                         {'laptop_manage_packages': False, 'laptop_manage_shared_tools': True, 'laptop_manage_emacs': False, 'laptop_manage_mise': False, 'laptop_manage_lastpass_extension': False})
+                         {'laptop_manage_packages': False, 'laptop_manage_shared_tools': True, 'laptop_manage_emacs': False, 'laptop_manage_mise': False, 'laptop_manage_lastpass_extension': False, 'laptop_manage_idrive': False})
 
     def test_emacs_provisioning_requires_explicit_flag(self):
         result = self.run_wrapper('--check', '--provision-emacs')
@@ -67,7 +98,7 @@ class FoundationTests(unittest.TestCase):
         args = json.loads(result.stdout)['args']
         self.assertIn('--check', args)
         self.assertEqual(json.loads(args[-1]), {'laptop_manage_packages': False,
-                         'laptop_manage_shared_tools': False, 'laptop_manage_emacs': True, 'laptop_manage_mise': True, 'laptop_manage_lastpass_extension': False})
+                         'laptop_manage_shared_tools': False, 'laptop_manage_emacs': True, 'laptop_manage_mise': True, 'laptop_manage_lastpass_extension': False, 'laptop_manage_idrive': False})
 
     def test_unknown_flags_do_not_reach_ansible(self):
         result = self.run_wrapper('--apply', '--extra-vars', 'laptop_manage_packages=true')

@@ -2,6 +2,7 @@
 # The first profile describes the repaired Focal installation. A newer Ubuntu
 # release needs its own reviewed repository and application policy.
 laptop_repository_policy: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/apt-repositories.json') | from_json }}"
+laptop_idrive_package: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/idrive-package.json') | from_json }}"
 laptop_expected_managed_sources:
   - albert
   - brave-browser

@@ -1,0 +1,100 @@
+---
+- name: Read package facts for standalone ACL checks
+  ansible.builtin.package_facts:
+    manager: apt
+  when: ansible_facts.packages is not defined
+
+- name: Install POSIX ACL utilities for permission recovery
+  ansible.builtin.apt:
+    name: acl
+    state: present
+    auto_install_module_deps: false
+  become: true
+  when: "'acl' not in ansible_facts.packages"
+
+- name: Inspect user session and Dotbot ACL links
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "/run/user/{{ ansible_facts.user_uid }}/bus"
+    - "{{ ansible_facts.env.HOME }}/.config/systemd/user/idrive-acl@.service"
+    - "{{ ansible_facts.env.HOME }}/.config/systemd/user/idrive-acl@.timer"
+    - "{{ ansible_facts.env.HOME }}/.config/systemd/user/idrive-backup-health.service"
+    - "{{ ansible_facts.env.HOME }}/.config/systemd/user/idrive-backup-health.timer"
+    - "{{ ansible_facts.env.HOME }}/.local/bin/idrive-backup-health"
+  register: idrive_acl_paths
+
+- name: Enable permission snapshots in a configured desktop session
+  vars:
+    acl_home: "{{ ansible_facts.env.HOME }}"
+    acl_units: "{{ acl_home }}/.dotfiles/config/systemd/user"
+    acl_roots: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/idrive-acl-roots.json') | from_json }}"
+  when:
+    - idrive_acl_paths.results[0].stat.issock | default(false)
+    - idrive_acl_paths.results[1].stat.exists
+    - idrive_acl_paths.results[2].stat.exists
+  block:
+    - name: Require the reviewed Dotbot links
+      ansible.builtin.assert:
+        that:
+          - idrive_acl_paths.results[1].stat.lnk_source | default('') == acl_units ~ '/idrive-acl@.service'
+          - idrive_acl_paths.results[2].stat.lnk_source | default('') == acl_units ~ '/idrive-acl@.timer'
+
+    - name: Inspect private ACL output directory
+      ansible.builtin.stat:
+        path: "{{ acl_home }}/IDriveACLs"
+      register: acl_output
+
+    - name: Preserve conflicting ACL output paths
+      ansible.builtin.assert:
+        that:
+          - >-
+            not acl_output.stat.exists or
+            (acl_output.stat.isdir and acl_output.stat.uid == ansible_facts.user_uid
+            and acl_output.stat.mode == '0700')
+
+    - name: Create private ACL output directory
+      ansible.builtin.file:
+        path: "{{ acl_home }}/IDriveACLs"
+        state: directory
+        mode: '0700'
+
+    - name: Encode reviewed directory names for timer instances
+      ansible.builtin.command:
+        argv: [systemd-escape, '--template=idrive-acl@.timer', '--', "{{ item }}"]
+      loop: "{{ acl_roots }}"
+      register: acl_instances
+      changed_when: false
+      check_mode: false
+
+    - name: Reload user units after Dotbot installation
+      ansible.builtin.systemd_service:
+        scope: user
+        daemon_reload: true
+      when: not ansible_check_mode
+
+    - name: Enable and start daily ACL timers
+      ansible.builtin.systemd_service:
+        scope: user
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop: "{{ acl_instances.results | map(attribute='stdout') | list }}"
+
+    - name: Enable the desktop backup freshness check when Dotbot links are installed
+      ansible.builtin.systemd_service:
+        scope: user
+        name: idrive-backup-health.timer
+        enabled: true
+        state: started
+      when:
+        - idrive_acl_paths.results[3].stat.lnk_source | default('') == acl_units ~ '/idrive-backup-health.service'
+        - idrive_acl_paths.results[4].stat.lnk_source | default('') == acl_units ~ '/idrive-backup-health.timer'
+        - idrive_acl_paths.results[5].stat.lnk_source | default('') == acl_home ~ '/.dotfiles/tooling/idrive_backup_health.py'
+
+- name: Explain deferred ACL setup outside a configured user session
+  ansible.builtin.debug:
+    msg: Run Dotbot and repeat IDrive provisioning in the desktop user session to enable ACL timers.
+  when: >-
+    not (idrive_acl_paths.results[0].stat.issock | default(false)) or
+    not idrive_acl_paths.results[1].stat.exists or not idrive_acl_paths.results[2].stat.exists
