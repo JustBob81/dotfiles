@@ -1,0 +1,9 @@
+[Unit]
+Description=Prepare encrypted authinfo before the planned evening backup
+
+[Timer]
+OnCalendar=*-*-* 16:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

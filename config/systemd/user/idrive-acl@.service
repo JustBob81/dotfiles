@@ -1,0 +1,8 @@
+[Unit]
+Description=Snapshot permissions for home directory %i
+ConditionPathIsDirectory=%h/%I
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=%h/.dotfiles/tooling/idrive_acl.py snapshot %h/%I %h/IDriveACLs/%i.acl

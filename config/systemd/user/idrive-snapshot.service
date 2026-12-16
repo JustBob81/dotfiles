@@ -1,0 +1,7 @@
+[Unit]
+Description=Archive encrypted authinfo for the IDrive Documents backup
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=%h/.dotfiles/tooling/idrive-snapshot --authinfo
