@@ -195,3 +195,34 @@
   ansible.builtin.import_tasks: acl.yml
   when: laptop_manage_idrive | default(false) | bool
   tags: [idrive_acl]
+
+- name: Set up IDrive desktop login startup
+  when: laptop_manage_idrive | default(false) | bool
+  vars:
+    idrive_autostart: "{{ ansible_facts.env.HOME }}/.config/autostart"
+  block:
+    - name: Inspect the existing client startup entry
+      ansible.builtin.stat:
+        path: "{{ idrive_autostart }}/idriveforlinux.desktop"
+        get_checksum: false
+      register: idrive_login
+
+    - name: Create the per-user startup directory if needed
+      ansible.builtin.file:
+        path: "{{ idrive_autostart }}"
+        state: directory
+      when: not idrive_login.stat.exists
+
+    - name: Supply a missing IDrive startup entry and preserve local preferences
+      ansible.builtin.copy:
+        dest: "{{ idrive_autostart }}/idriveforlinux.desktop"
+        force: false
+        mode: '0644'
+        content: |
+          [Desktop Entry]
+          Type=Application
+          Name=IDrive
+          TryExec=/opt/IDriveForLinux/idriveforlinux
+          Exec=/opt/IDriveForLinux/idriveforlinux --hidden
+          Terminal=false
+      when: not idrive_login.stat.exists

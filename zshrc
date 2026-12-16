@@ -58,3 +58,7 @@ fi
 if [[ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
   source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
+
+if [ -x /opt/IDriveForLinux/bin/idrive ]; then
+    alias idrive='/opt/IDriveForLinux/bin/idrive'
+fi
