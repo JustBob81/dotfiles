@@ -1,5 +1,7 @@
 # Laptop configuration and recovery
 
+See the [desktop configuration audit](config-recovery.md) and [IDrive recovery checklist](idrive-backups.md#selection-review) before reinstalling.
+
 ## Step 1: make configuration changes reviewable
 
 The default `./install` now applies user dotfile links only. It does not add
