@@ -52,3 +52,6 @@
     ~/.config/systemd/user/idrive-snapshot.timer:
       path: config/systemd/user/idrive-snapshot.timer
       create: true
+    ~/.local/bin/prepare-gpg-migration-backup:
+      path: tooling/prepare-gpg-migration-backup
+      create: true
