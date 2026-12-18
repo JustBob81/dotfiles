@@ -11,6 +11,9 @@
 - The private `~/.emacs.d` repository owns Emacs configuration and Codex ACP
   version declarations. Do not copy its configuration or secrets here.
 - `docs/software-inventory.md` tracks coverage and pending application choices.
+- `docs/ubuntu-26.04-profile.md` records scoped Resolute test evidence;
+  `docs/ubuntu-resolute-laptop-install-runbook.md` owns current migration gates.
+  Historical recovery checkpoints do not imply the full profile or data restore passed.
 
 Focal and Resolute use separate Hatch environments because the existing Focal
 host has Python 3.8 and needs Ansible Core 2.19, while Resolute uses maintained
@@ -25,11 +28,15 @@ their release checks or dependency constraints.
 - Disposable VM: validate provisioning flags, first apply, repeat apply, and
   interruption recovery on clean Ubuntu 26.04 guests where selected software is
   absent. The Server and Desktop VM helpers create or modify VM disks; use a
-  new evidence directory/disk when a runner requires a fresh guest.
+  new evidence directory/disk when a runner requires a fresh guest. Establish
+  the interactive Full Recreation control before adding Autoinstall; include
+  post-playbook bootstrap audits, not just the Ansible recap. Never use a VM
+  unattended erase configuration on a physical machine.
 - Active laptop: `--apply`, package/repository changes, Snap/Flatpak installs,
   GNOME settings, user-shell changes, and Dotbot relinking modify the machine.
   Preview with `--check`, inspect the diff, and run only when the requested
-  change is intended. Privileged tasks request sudo. Never assume test commands
+  change is intended. Disk erasure requires verified recovery gates and explicit
+  user approval. Privileged tasks request sudo. Never assume test commands
   can use sudo or network access.
 
 Never commit passwords, access tokens, private or encryption keys, browser
