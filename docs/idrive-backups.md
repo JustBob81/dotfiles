@@ -50,6 +50,13 @@ a backup and a restore has been checked.
 
 ### Before reinstalling the laptop
 
+The [installation runbook](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+owns the physical migration decision. Sample restores documented in the
+[recovery history](recovery-plan.md#historical-verified-focal-checkpoints) and
+[WaterRA inventory](software-inventory.md#data-bearing-service-follow-up-2026-11-28)
+do not establish complete backup coverage or a successful older-version
+restore. Verify independent copies of irreplaceable files as well.
+
 - Run `idrive-backup-health` and confirm a recent successful run. If it is stale
   or failed, resolve that before starting the OS migration.
 - Confirm the account login, MFA recovery method, and private encryption
@@ -88,7 +95,9 @@ The existing `idrive-backup-health` checker is validated only against the old
 2.30 client's local log naming and path. After migration, do not interpret its
 failure to find logs as proof that the new client failed; until the new client's
 log format is validated and the checker is adapted, use the client status and
-IDrive web status for each backup, plus periodic restore tests.
+IDrive web status for each backup, plus periodic restore tests. Adapt the
+checker only after observing the desktop client's actual log paths and outcome
+markers; test stale, failed and successful fixtures before enabling its timer.
 
 ## Freshness command
 

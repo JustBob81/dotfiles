@@ -77,6 +77,16 @@ The Resolute test VM used a temporary, read-only GitHub deploy key for the priva
 `emacs.d` clone. Remove that deploy key from GitHub and delete the VM's private
 key when it is no longer needed. Never put it in the DOTFILES seed ISO.
 
+## Before reinstalling
+
+The [migration readiness checklist](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+requires independent recovery of credentials while the existing laptop is
+still available. Verify account access and MFA recovery from another trusted
+device; verify the IDrive encryption credential against an actual restore;
+test GPG decryption and GitHub access without printing secrets. Confirm
+encrypted authinfo and necessary key recovery copies are usable outside the
+disk being replaced. Record only success/failure and the validation scope.
+
 ## Fresh-machine checklist
 
 1. Restore the dotfiles checkout and install the declared packages and tools.

@@ -6,6 +6,19 @@ and laptop tooling. Choose the profile that matches the machine: the normal
 `ansible/run-resolute` targets a fresh Ubuntu 26.04 Resolute installation. The
 Resolute profile does not upgrade Focal in place.
 
+## Current readiness
+
+The Ubuntu 26.04 profile was merged in [PR #6](https://github.com/JustBob81/dotfiles/pull/6)
+on 2026-12-07 (merge commit `8019050`). The base Server and Desktop
+profiles, main application bundle and applicable XPS live-USB checks have
+passed their documented tests. Full Recreation as a combined clean-VM run,
+complete data and credential recovery, and physical migration are not yet
+documented as complete.
+
+**Before replacing the existing installation**, follow the
+[authoritative migration gates](docs/ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal).
+For historical evidence see the [Resolute profile validation record](docs/ubuntu-26.04-profile.md#validation-status).
+
 ## Existing Focal laptop
 
 1. Clone this repository into `~/.dotfiles`; use your GitHub SSH access if the
@@ -28,9 +41,9 @@ Resolute profile does not upgrade Focal in place.
 
 ## Fresh Resolute laptop
 
-1. Back up and verify personal files and credentials before installing the OS.
-   Follow [`docs/recovery-plan.md`](docs/recovery-plan.md) and
-   [`docs/credential-recovery.md`](docs/credential-recovery.md).
+1. For an existing laptop replacement, complete the [pre-install gates](docs/ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+   and obtain explicit approval before any disk erasure. Verify backup and
+   credential recovery; see [credential recovery](docs/credential-recovery.md).
 2. Install Ubuntu 26.04, connect to the network, and ensure the account can use
    sudo.
 3. Set up laptop-specific GitHub SSH access before cloning: create a key, add
@@ -50,8 +63,9 @@ Resolute profile does not upgrade Focal in place.
    Review the proposed changes before applying. Full Recreation may prompt for
    sudo and installs the declared apps, runtimes, Emacs/IDrive support, and
    optional CLI/desktop conveniences. MongoDB, Google Cloud, and Albert remain
-   separate choices. Repeat apply and confirm zero changes; verify
-   Wayland-specific Caffeine and clipboard behavior in the desktop session.
+   separate choices. Repeat the same apply, confirm the Ansible recap and
+   post-playbook tooling audits converge, and verify Caffeine and clipboard
+   behavior in the logged-in Wayland desktop session.
    See [`ansible/README.md`](ansible/README.md) for details.
 6. Complete browser, Codex, IDrive, and other account sign-ins manually. Restore
    data from verified backups only after checking the destination and available
@@ -83,7 +97,7 @@ provisioning and does not prove a complete personal-data restore.
 | Resolute Server baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (dirty snapshot SHA256 `1df86946d6638ba71f36f1ee7ef41ead953a8e451c2e255958cf1bf410a67fd6`) | `./ansible/vm-resolute/run`: fresh 26.04.1 cloud VM syntax, check, package apply, repeat `changed=0` passed | `~/.emacs.d/var/vm-resolute-20261117-045406` on the test host |
 | Resolute Desktop baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (initial snapshot SHA256 `0fdf394e823bb40e4714f4d28e3e24700b417c8f150fdbde31128a19e12f75f8`) | `./ansible/vm-desktop-resolute/run`, manual Ubuntu install, then `provision-from-seed.sh`: profile setup, repeat `changed=0`, restart/login/shutdown passed | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` on the test host |
 | Resolute `--install-apps` bundle | Dotfiles `acca3bc497adea4156a14c335d6378c7749b3862`, snapshot SHA256 `acc564b4956ebc51252000d260f6faa59b4bfb1bf7f871b91ad8cc0fc2e27b6c`, 2026-12-06 (local date) | Fresh 26.04.1 Desktop VM with Firefox absent: check mode and first/repeat applies passed; repeat reported `changed=0 failed=0` | `~/.emacs.d/var/vm-desktop-resolute-20261207-032204` on test host; guest logs in `~/resolute-desktop-results` |
-| Resolute Full Recreation profile | Current branch, 2026-12-06 | The main `--install-apps` bundle passed its clean-VM replay. The other separately opted-in groups have not been exercised together as one Full Recreation apply. | Use the individual opt-in group commands in [`ansible/README.md`](ansible/README.md) |
+| Resolute Full Recreation profile | PR #6 known validation boundary, 2026-12-07 | The main `--install-apps` bundle passed its clean-VM replay. The other separately opted-in groups have not been exercised together as one Full Recreation apply. | Pending: [combined clean-VM gate](docs/ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal) |
 | Emacs/Codex and LastPass | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 | Emacs startup/shutdown, three ERT tests, authenticated ACP and interactive Agent Shell passed; LastPass policy and extension were confirmed by the user | Same Desktop VM evidence directory; exact regression commands are in [`docs/emacs-tools.md`](docs/emacs-tools.md); sign-in is manual |
 | XPS 13 9380 hardware | Physical laptop; 2026-12-06 | Applicable live-USB hardware checks passed; the laptop has no fingerprint scanner. Optional `libinput` and `pactl` commands were absent; GNOME and PipeWire checks were used. | [`docs/ubuntu-resolute-laptop-install-runbook.md`](docs/ubuntu-resolute-laptop-install-runbook.md#physical-xps-live-usb-check-2026-12-06) |
 

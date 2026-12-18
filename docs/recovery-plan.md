@@ -1,6 +1,19 @@
 # Laptop configuration and recovery
 
-## Step 1: make configuration changes reviewable
+## Current direction
+
+The declarative Focal and Resolute profiles are implemented and the Ubuntu
+26.04 profile was merged in PR #6 on 2026-12-07. This document preserves the
+recovery history and partial-apply guidance. The
+[installation runbook](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+owns the current migration readiness checklist; the
+[Resolute profile](ubuntu-26.04-profile.md#validation-status) records scoped test
+evidence. The old Focal repair steps below are historical, not an instruction
+to repeat completed repair work.
+
+<a id="step-1-make-configuration-changes-reviewable"></a>
+
+## Historical step 1: make configuration changes reviewable
 
 The default `./install` now applies user dotfile links only. It does not add
 repositories, install packages, upgrade the system, or run non-package installers.
@@ -34,8 +47,9 @@ individually by rename, not as one transaction across all files. Alternate deb82
 files for disabled repositories require manual review rather than being silently
 modified.
 
-Application is limited to Focal until repository compatibility is reviewed for
-the next release. This is a transitional repair, not the final Ansible setup.
+The transitional helper applies only to Focal. Resolute now has a separate
+Ansible profile and reviewed application source declarations; do not run the
+Focal helper on Resolute.
 Repository endpoints, MongoDB version policy, expired/revoked keys, duplicate
 sources outside the managed filenames, and the existing toolchain PPA still need
 review before application. The helper no longer implicitly enables the toolchain
@@ -50,7 +64,9 @@ shellcheck add_repositories.sh
 python3 tests/test_repositories.py
 ```
 
-## Verified checkpoints
+<a id="verified-checkpoints"></a>
+
+## Historical verified Focal checkpoints
 
 - IDrive account login and backup location were restored. A manual backup reported
   431,637 files considered, 183,086 uploaded, and zero failures.
@@ -63,31 +79,30 @@ python3 tests/test_repositories.py
 - Pending updates, including GDB and Samba libraries, were installed. The user
   verified `sudo apt-get check` succeeds and `dpkg --audit` produces no output.
 
-Backup coverage, unattended backup execution, independent credential recovery,
-and a second copy of irreplaceable data still need verification. Repository and
-application inventory remains necessary before building the Ansible configuration.
+These results do not establish complete backup coverage, unattended execution,
+independent credential recovery or a second copy of irreplaceable data. The
+[software inventory](software-inventory.md) now records application decisions,
+data-bearing service checks and the later WaterRA sample restores.
 
-## Remaining work, in order
+<a id="remaining-work-in-order"></a>
 
-1. Verify IDrive selection, recent runs, exclusions, recovery credentials, and
-   restore representative recent and versioned files to a separate location.
-   Make a second copy of irreplaceable data before package repair or reinstall.
-2. Inventory intended applications and services; review third-party endpoints
-   against vendor instructions. Resolve current APT refresh failures explicitly.
-3. Repair the installed Bionic Python 3.8 packages using a simulated and reviewed
-   coordinated transaction, then complete pending updates. Do not remove Python
-   blindly or change `/usr/bin/python3` manually.
-4. Introduce Ansible roles for repositories, selected packages, services,
-   security/update policy, user configuration, backups, and hardware differences.
-   Keep Dotbot for links initially. Separate desktop essentials from optional
-   databases, containers, language tools, and large applications such as TeX.
-5. Resolve disk-space pressure, firmware refresh failures, Postfix configuration,
-   Brother scanner rules, and remaining Bluetooth issues. Verify firewall and
-   Livepatch state from an unrestricted local terminal.
-6. Choose a supported Ubuntu LTS after VM and live-USB validation. Test the setup
-   on a clean installation and repeat it to check for unexpected changes.
-7. Document data/secret restoration and manual steps. Demonstrate recovery before
-   reinstalling this laptop. Adopt Autoinstall only after the setup is reliable.
+## Remaining recovery work
+
+Use the [migration gates and ordering](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+rather than the initial repair backlog. Verify the combined Full Recreation
+profile on the existing interactive disposable VM before introducing automated
+OS installation; backup and credential rehearsal can proceed independently.
+
+The original APT repair, Python repair, Ansible foundation, inventory and
+supported-LTS selection are completed milestones. Disk-space pressure,
+firmware refresh issues, Postfix, Brother scanner rules, firewall and Livepatch
+were identified during Focal assessment; recheck items still relevant to
+recovery rather than treating them as resolved or automatically copying old
+configuration. The applicable Bluetooth/live-USB checks subsequently passed;
+unconnected peripherals still need review.
+
+Autoinstall is a separate improvement to the installation and test workflow.
+It does not block the documented manual installer path once its gates pass.
 
 ## Partial apply recovery
 
@@ -139,13 +154,13 @@ Python 3.12.16 and Ansible core 2.19.15, syntax validation, a check-mode preview
 and two consecutive application runs passed. Each preview/application reported
 `changed=0 failed=0`, with no missing baseline packages and installation disabled.
 This verifies repeatability on the repaired laptop, not fresh provisioning.
-The Focal profile is not yet the fresh-machine recovery solution. Enabled-source/key
-provisioning and supported-LTS profiles remain subsequent milestones.
+The Focal profile remains a maintenance path, not the new-machine target.
+The subsequently merged Resolute profile owns reviewed fresh-install sources.
 
 
 ## Shared tool provisioning
 
-The shared tooling branch declares persistent user-level Python, pipx, and CLI tools in
+The merged shared tooling changes declare persistent user-level Python, pipx, and CLI tools in
 `config/shared-python-tools.json`, with a standard-library bootstrap usable before
 Ansible exists. direnv is a declared APT prerequisite. The default run only audits;
 `--provision-tools` explicitly enables user-level provisioning. The old Python
@@ -157,9 +172,10 @@ No uv
 installation is needed on a fresh machine. See
 [shared Python tooling](shared-python-tools.md) for preview and validation steps.
 Live provisioning succeeded on the repaired laptop: one changed task on first
-application, then `changed=0 failed=0` on the repeat. The shared tools audit now
-reports no drift across all declared CLI apps. Fresh-machine archive installation
-and a complete restore still need validation.
+application, then `changed=0 failed=0` on the repeat. The shared tools audit at that milestone
+reported no drift across all declared CLI apps. Later clean VM work validated
+selected tooling paths; the combined Full Recreation bootstrap audit and
+complete restore remain outstanding.
 
 
 ## Emacs and Codex provisioning
@@ -190,8 +206,8 @@ November 18. See [the VM findings](vm-test-20261116.md) and
 
 ## Supported Ubuntu profile milestone
 
-The clean Focal recovery replay passed. The next profile is Ubuntu 26.04.1 LTS on
-`feature/ubuntu-26-04-profile`, selected for its longer standard-support runway.
+The clean Focal recovery replay passed. Ubuntu 26.04.1 LTS is the separate
+fresh-install target, merged in PR #6 on 2026-12-07.
 The separate Resolute profile passed both a clean Ubuntu 26.04.1 Server cloud-image
 replay and the interactive Desktop install/profile setup. The Desktop guest emitted
 `RESOLUTE_DESKTOP_PROFILE_SETUP_COMPLETE` after its repeat package run passed
@@ -199,8 +215,10 @@ replay and the interactive Desktop install/profile setup. The Desktop guest emit
 provisioning, startup/shutdown, ERT, authenticated ACP, and interactive Agent
 Shell checks. The XPS 13 9380's applicable Resolute live-USB hardware checks
 passed on 2026-12-06; this laptop has no fingerprint scanner. Keep the validated
-Focal profile as-is until the remaining backup, restore, credential, and PR
-gates are complete.
+Focal installation intact until the [migration gates](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+are complete and the user explicitly approves erasure. The clean main
+application bundle replay also passed; the combined Full Recreation replay is
+still outstanding.
 Vendor repositories and packages need fresh compatibility review; do not carry
 Bionic/Focal endpoints forward by string substitution. See
 [the 26.04 profile milestone](ubuntu-26.04-profile.md).
