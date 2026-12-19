@@ -789,3 +789,58 @@ and `shellcheck tests/test_idrive_acl.sh` passed locally. The complete
 runner was not repeated after the test-only correction. Desktop login,
 authenticated backups, in-place recovery of the interrupted install and
 full laptop recreation remain outside this replay.
+
+## PR #11 review validation on 2026-12-18 (EST)
+
+Clean Ubuntu 26.04 Server replay at
+`6012cb1798e7bf9c58c25448c4cdcfc4da2a4bd8` with an empty worktree diff.
+This supersedes the earlier incomplete IDrive replay. Sanitized results from
+`vm-resolute-20261219-042811` (UTC) are recorded here. The temporary guest
+contains an SSH key and must stay out of Git.
+
+```sh
+umask 077
+d=$(mktemp -d /tmp/resolute-review.XXXXXXXX)
+DOTFILES_VM_SCOPE=idrive DOTFILES_VM_EVIDENCE_ROOT="$d" systemd-inhibit --what=sleep:idle --mode=block --why="Resolute PR 11 validation" ./ansible/vm-resolute/run >"$d/run.log" 2>&1
+```
+
+| IDrive role | OK | Changed | Failed |
+| --- | ---: | ---: | ---: |
+| Preview | 24 | 7 | 0 |
+| First apply | 32 | 9 | 0 |
+| Repeat | 22 | 0 | 0 |
+| Credential timer opt-in | 21 | 1 | 0 |
+| Credential timer opt-out | 24 | 2 | 0 |
+
+The runner reached `RESOLUTE_IDRIVE_REPLAY_COMPLETE` and exited 0.
+The guest preserved customized startup settings, ran the scan ACL service,
+passed ACL and archive fixtures, enabled and started the optional timer,
+then stopped and disabled it while retaining the Dotbot link. This test
+used no account or live credentials. Full Desktop recreation, authenticated
+1.16.0 backups, older-version restores and interrupted install recovery
+remain separate checks.
+
+At `749d5ffc749af8f9d12b89165a86423b9e1b8461` the commands below passed
+79 Python tests, both shell fixtures, clean install, syntax and lint checks.
+The additional real named user and default group rejection fixtures passed
+locally with `bash tests/test_idrive_acl.sh` and in the clean guest above.
+[GitHub offline validation](https://github.com/JustBob81/dotfiles/actions/runs/50443719067)
+passed on the replay revision.
+
+```sh
+d=$(mktemp -d)
+export ANSIBLE_LOCAL_TEMP=$d/local ANSIBLE_REMOTE_TEMP=$d/remote
+./ansible/run --syntax-check --provision-idrive
+./ansible/run-resolute --syntax-check --profile full-recreation
+XDG_DATA_HOME=$d/data hatch run test
+bash tests/test_clean_install.sh
+shellcheck -x tests/test_idrive_acl.sh tests/test_idrive_snapshot.sh tooling/idrive-snapshot ansible/vm-resolute/{run,provision-guest.sh}
+git diff --check origin/main
+```
+
+The read-only Focal check at `03b243b1d25d54203984094856d22528cb7ba0f8`
+ran `capture` and `records` from `tooling/idrive_acl.py` in memory on all
+nine roots. All parsed successfully. After accounting for systemd's
+inactive `linked` state, `./tooling/idrive-policy --diff` flagged only the
+nine pre-change manifests. Verify fresh scheduled captures and their upload
+before relying on them for recovery.
