@@ -24,7 +24,7 @@ Do not start the installation until every applicable item is confirmed:
   Follow the detailed [live USB checklist](ubuntu-resolute-live-usb-checklist.md)
   for image verification, USB writing, commands, and result recording.
 - Connect AC power. Verify the installer USB and its Ubuntu-published checksum.
-- Run `idrive-backup-health`; the latest backup must be recent and successful.
+- Run `idrive-backup-health` and verify the latest online backup in the desktop client.
   Restore a representative current file and an older version to a temporary
   location, then inspect both. The health command checks local logs only.
 - Confirm that the intended personal data is selected for backup, including
@@ -123,7 +123,10 @@ is only for testing and is not a capacity reference for the laptop.
    `./ansible/run-resolute --apply --profile full-recreation`, then repeat the
    same apply and confirm it converges with `changed=0`. MongoDB, Google Cloud,
    and Albert are separate opt-ins; only add their flags if still wanted.
-   Complete IDrive and other account sign-ins manually.
+   Confirm a single IDrive entry under Startup Applications and check
+   `type idrive` in a new Zsh session after installation. Complete IDrive
+   and other account sign-ins manually. Keep the optional credential timer
+   disabled until its policy and encrypted input are reviewed.
 6. Run `./update-check`, review the proposed updates, and use `./upgrade` when
    ready. Restore personal files from verified backups only after checking the
    destination and available space. Recreate WaterRA from its source and
@@ -132,6 +135,15 @@ is only for testing and is not a capacity reference for the laptop.
    [`idrive-backups.md`](idrive-backups.md). Keep the old IDrive device/backup
    until the new client completes a backup and representative current and
    historical files have been restored and checked.
+8. Check `systemctl --user list-timers 'idrive-acl*'` against
+   `config/idrive-acl-roots.json`. If setup ran without a user session or
+   Dotbot links, repeat `./ansible/run-resolute --check --provision-idrive`
+   and its reviewed apply in the desktop session. Restore old manifests into
+   separate private staging. After recovering data, generate fresh snapshots
+   and select `~/IDriveACLs` in Backup → Modify. Confirm the new manifests
+   appear in Online Restore. Run `./tooling/idrive-policy --check` after the
+   first online backup and review any discrepancies and manual reminders.
+   Follow [scheduled capture](idrive-backups.md#scheduled-capture).
 
 ## Validation record
 
