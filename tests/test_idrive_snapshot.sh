@@ -25,8 +25,10 @@ export PATH="$HOME/mocks:$PATH"
 archive=$dir/encrypted-authinfo.tar.gz
 [[ $(stat -c %a "$archive") == 600 ]]
 [[ $(tar -tzf "$archive") == .authinfo.gpg ]]
+touch -d @1 "$archive"
 inode=$(stat -c %i "$archive")
 "$tool" --authinfo
+[[ $(stat -c %Y "$archive") -gt 1 ]]
 [[ $(stat -c %i "$archive") == "$inode" ]]
 printf 'updated' > .authinfo.gpg
 printf '%s\n' '#!/bin/sh' 'exit 1' > mocks/tar

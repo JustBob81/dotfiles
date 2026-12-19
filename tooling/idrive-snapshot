@@ -35,5 +35,9 @@ else
 fi
 tar --acls --xattrs --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime -czf "$work/archive" -C "$root" "$item"
 tar --acls --xattrs -dzf "$work/archive" -C "$root"
-if [[ -f $dest ]] && cmp -s "$work/archive" "$dest"; then exit 0; fi
+if [[ -f $dest && $(stat -c %h:%a "$dest") == 1:600 ]] && cmp -s "$work/archive" "$dest"; then
+  # The audit uses mtime as the last successful verification, even for unchanged input.
+  touch -c -- "$dest"
+  exit 0
+fi
 mv -T "$work/archive" "$dest"

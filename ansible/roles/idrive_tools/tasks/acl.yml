@@ -28,6 +28,7 @@
 
 - name: Enable permission snapshots in a configured desktop session
   vars:
+    archive_enabled: "{{ (lookup('ansible.builtin.file', playbook_dir ~ '/../config/idrive-backup-policy.json') | from_json).enable_authinfo_snapshot }}"
     acl_home: "{{ ansible_facts.env.HOME }}"
     acl_units: "{{ acl_home }}/.dotfiles/config/systemd/user"
     acl_roots: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../config/idrive-acl-roots.json') | from_json }}"
@@ -94,8 +95,11 @@
         - idrive_acl_paths.results[4].stat.lnk_source | default('') == acl_units ~ '/idrive-backup-health.timer'
         - idrive_acl_paths.results[5].stat.lnk_source | default('') == acl_home ~ '/.dotfiles/tooling/idrive_backup_health.py'
 
-    - name: Configure encrypted credential archives only on explicit opt-in
-      when: (lookup('ansible.builtin.file', playbook_dir ~ '/../config/idrive-backup-policy.json') | from_json).enable_authinfo_snapshot
+    - name: Reconcile the credential timer only for reviewed Dotbot units
+      when: >-
+        archive_enabled or
+        (idrive_acl_paths.results[6].stat.lnk_source | default('') == acl_units ~ '/idrive-snapshot.service'
+        and idrive_acl_paths.results[7].stat.lnk_source | default('') == acl_units ~ '/idrive-snapshot.timer')
       block:
         - name: Require both Dotbot archive links
           ansible.builtin.assert:
@@ -103,12 +107,12 @@
               - idrive_acl_paths.results[6].stat.lnk_source | default('') == acl_units ~ '/idrive-snapshot.service'
               - idrive_acl_paths.results[7].stat.lnk_source | default('') == acl_units ~ '/idrive-snapshot.timer'
 
-        - name: Enable the encrypted credential snapshot timer
+        - name: Apply the encrypted credential snapshot policy
           ansible.builtin.systemd_service:
             scope: user
             name: idrive-snapshot.timer
-            enabled: true
-            state: started
+            enabled: "{{ archive_enabled }}"
+            state: "{{ 'started' if archive_enabled else 'stopped' }}"
 
 - name: Explain deferred ACL setup outside a configured user session
   ansible.builtin.debug:

@@ -10,6 +10,7 @@ import runpy
 import shutil
 import tempfile
 import time
+import tarfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,10 @@ class PolicyTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.home = Path(directory.name)
+        self.timer = dict(UnitFileState="disabled", ActiveState="inactive")
+        timer_patch = patch.dict(cli["audit"].__globals__, {"timer_state": lambda: self.timer})
+        timer_patch.start()
+        self.addCleanup(timer_patch.stop)
         self.policy, self.roots = cli["validate"](ROOT / "config")
         self.profiles = self.home / "profiles"
         self.folder = self.profiles / "private-account/Backup/DefaultBackupSet"
@@ -151,6 +156,28 @@ class PolicyTests(unittest.TestCase):
         self.audit(2)
         (current / "another/Backup/DefaultBackupSet").mkdir(parents=True)
         self.assertIn("found 2", self.audit(2))
+
+    def test_archive_audit(self):
+        self.timer.update(UnitFileState="enabled", ActiveState="active")
+        self.assertIn("not disabled", self.audit(1))
+        self.policy["enable_authinfo_snapshot"] = True
+        self.assertIn("missing or unsafe credential archive", self.audit(1))
+        archive = self.home / "Documents/IDriveSnapshots/encrypted-authinfo.tar.gz"
+        archive.parent.mkdir(mode=0o700)
+        with tarfile.open(archive, "w:gz") as bundle:
+            bundle.add(self.home / ".authinfo.gpg", arcname=".authinfo.gpg")
+        archive.chmod(0o600)
+        self.audit(0)
+        self.timer["ActiveState"] = "inactive"
+        self.assertIn("not enabled", self.audit(1))
+        self.timer["ActiveState"] = "active"
+        archive.chmod(0o644)
+        self.assertIn("unsafe credential archive", self.audit(1))
+        archive.chmod(0o600)
+        os.utime(archive, (1, 1))
+        self.assertIn("stale credential archive", self.audit(1))
+        archive.write_bytes(b"invalid")
+        self.assertIn("unreadable credential archive", self.audit(1))
 
     def test_archive_opt_in(self):
         config = self.home / "config"

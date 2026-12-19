@@ -8,11 +8,12 @@ import re
 import subprocess
 import sys
 import time
+import tarfile
 
 CONFIG = Path(__file__).resolve().parents[1] / "config"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from idrive_acl import records
-from idrive_credentials import encrypted_input
+from idrive_credentials import encrypted_input, private_file
 from idrive_backup_health import freshness, online_sets, read, require
 
 
@@ -142,6 +143,49 @@ def snapshots(home, roots, now, limit):
     return issues, f"{len(roots)} ACL manifests and timer links inspected"
 
 
+def timer_state():
+    output = subprocess.check_output(
+        ["systemctl", "--user", "show", "idrive-snapshot.timer",
+         "--property=UnitFileState,ActiveState"], text=True, stderr=subprocess.DEVNULL)
+    return dict(line.split("=", 1) for line in output.splitlines())
+
+
+def credential_snapshot(home, policy, now):
+    state = timer_state()
+    enabled = state.get("UnitFileState")
+    active = state.get("ActiveState")
+    require(active and enabled is not None, "missing timer state")
+    if not policy["enable_authinfo_snapshot"]:
+        if active != "inactive" or enabled not in ("disabled", "masked", ""):
+            return ["credential timer is not disabled and inactive as requested"], ""
+        return [], ""
+    issues = []
+    if enabled != "enabled" or active != "active":
+        issues.append("credential timer is not enabled and active")
+    directory = home / "Documents/IDriveSnapshots"
+    archive = directory / "encrypted-authinfo.tar.gz"
+    if (directory.parent.is_symlink() or directory.is_symlink() or not directory.is_dir()
+            or directory.stat().st_uid != os.getuid() or directory.stat().st_mode & 0o077
+            or not private_file(archive)):
+        return issues + ["missing or unsafe credential archive"], ""
+    if not 0 <= now - archive.stat().st_mtime <= policy["maximum_snapshot_age_hours"] * 3600:
+        issues.append("stale credential archive")
+    source = home / ".authinfo.gpg"
+    if private_file(source):
+        try:
+            with tarfile.open(archive, "r:gz") as bundle:
+                member = bundle.next()
+                if (not member or not member.isfile() or member.name != source.name
+                        or member.size != source.stat().st_size or member.mode != 0o600
+                        or bundle.extractfile(member).read() != source.read_bytes() or bundle.next()):
+                    issues.append("credential archive differs from current input")
+        except (tarfile.TarError, EOFError, OSError):
+            issues.append("unreadable credential archive")
+    else:
+        issues.append("missing or unsafe credential input")
+    return issues, ""
+
+
 def audit(policy, roots, home, profiles=None, diff=False):
     now = time.time()
     failures = False
@@ -171,6 +215,7 @@ def audit(policy, roots, home, profiles=None, diff=False):
     else:
         print("UNKNOWN expected one desktop online backup set, found", len(folders))
         unknown = True
+    check("credential snapshot", credential_snapshot, home, policy, now)
     check("snapshots", snapshots, home, roots, now, policy["maximum_snapshot_age_hours"])
     print("MANUAL verify independent passphrase access and an offline recovery copy")
     print("MANUAL verify daily upload at", policy["schedule"]["backup_time"], "in Scheduler")
