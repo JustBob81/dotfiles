@@ -72,7 +72,7 @@ allowed_untracked = {
     'bootstrap-r-tools', 'bootstrap-ruby-tools', 'bootstrap-developer-tools',
     'config/developer-tools.json', 'docs/developer-tooling.md', 'tooling/developer_tools.py',
     'config/application-repositories-resolute.json', 'config/mise/config.toml',
-    'config/r-tools.json', 'docs/r-tools.md', 'docs/ruby-tools.md',
+    'config/r-tools.json', 'docs/language-tooling.md',
     'docs/system-applications.md', 'tooling/disable-rvm-shell.sh', 'tooling/r_tools.py',
 }
 unexpected = {item for item in untracked if item and item not in allowed_untracked}

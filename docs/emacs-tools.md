@@ -165,48 +165,12 @@ startup shell script with `sh -e`: invoking it with plain `sh` bypasses its sheb
 `-e`, allowing a failed Emacs launch to print “Startup successful.” A zero exit
 from that plain shell command alone is insufficient evidence.
 
-## Current evidence and recovery limits
+## Recovery limits
 
-On November 16, 2026, the live audit found matching native tools, repository remotes,
-links, manifest-selected runtimes and an already patched supported agent-shell.
-Repeated user-only application reported no changes. The adapter's version command
-also worked from a temporary project with a conflicting Mise configuration.
-Codex reported an existing ChatGPT login; no credential contents were inspected.
-A later audit found agent-shell 20261113.1059 and correctly reported a review
-warning without applying the old patch; no provisioning conflicts or changes
-were proposed.
-
-This agent session cannot launch Snap Emacs (exit 46, application tracking denied),
-so this agent session cannot verify the Focal host's current startup/shutdown or
-ERT. Its direct ACP probe failed during `initialize` with code 1001. Separately,
-the user's Resolute Desktop VM run passed startup/shutdown, ERT, authenticated
-ACP, and interactive Agent Shell on November 17, 2026. This confirms the fresh
-Resolute guest path, not the Focal host's authentication state. See also
-[the November 16 VM findings](vm-test-20261116.md).
-
-For LastPass, `authinfo.gpg`, GPG-key recovery, SSH identities and other machine
-secrets, see [credential recovery](credential-recovery.md). Those values and key
-files remain outside the dotfiles repository and VM seed.
-
-The reproducibility guarantee is explicit top-level selections, preserved repository
-history and repeatable provisioning on this existing installation. It is not a full
-lock of the laptop: Snap's channel floats; existing Emacs source revisions are
-preserved; package.el/MELPA and transitive npm dependencies are not locked. Initial
-Git revision and standalone release hashes constrain fresh sources/binaries, but
-network services, private Git access, Snap, MELPA, npm and Mise downloads must still
-be available. A clean Focal VM replay subsequently passed on a new disk with the bounded Store
-retry policy: direct classic Emacs Snap installation succeeded, Ansible first
-application reported `changed=2`, the repeat reported `changed=0`, and startup/ERT
-passed. See [the VM findings](vm-test-20261116.md). Private GitHub access and
-Codex sign-in are manual steps; the source-only Focal fixture did not test real
-private remote cloning. The later Resolute Desktop guest did test private cloning,
-authenticated ACP, and interactive Agent Shell successfully. The VM found an undeclared Emacs
-`session` package dependency; its fix is now committed in emacs.d as
-`4d1c0d58e466ccf65786c9dbdac54bc35fe4e23f` and selected by the initial revision.
-The Emacs session reports startup/shutdown and all three ERT tests passed.
-Review confirmed all four warnings remain in agent-shell 20261113.1059; it remains
-unpatched. These checks do not replace a clean provisioning replay. See [VM findings](vm-test-20261116.md) for
-the Snap Store workaround and remaining recovery gates. The `ansible/run` entry
-point remains Focal-specific; the separate `ansible/run-resolute` profile
-targets Ubuntu 26.04. Back up and restore Custom settings, histories, sessions,
-data and credentials separately. They are not configuration sources to commit.
+See [validation evidence](validation.md#emacscodex-evidence) for the recorded VM
+results and the scope of private Git access, ACP and ERT tests. Top-level
+selections are declared, not a lock of Snap, MELPA or transitive runtime
+packages. Preserve Custom settings, histories, sessions, data and credentials
+separately. Review the agent-shell patch guard before changing its pin; do not
+downgrade merely to apply an old patch. For recovery of credentials use
+[credential recovery](credential-recovery.md).

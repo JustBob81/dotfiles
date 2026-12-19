@@ -1,13 +1,18 @@
 # Laptop configuration and recovery
 
+> Historical record preserved from the pre-consolidation documentation. Statements
+> about pending work describe that period; use [installation](../installation.md)
+> and [validation](../validation.md) for current gates and evidence.
+
+
 ## Current direction
 
 The declarative Focal and Resolute profiles are implemented and the Ubuntu
 26.04 profile was merged in PR #6 on 2026-12-07. This document preserves the
 recovery history and partial-apply guidance. The
-[installation runbook](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+[installation runbook](../installation.md#gate-ready-to-erase-focal)
 owns the current migration readiness checklist; the
-[Resolute profile](ubuntu-26.04-profile.md#validation-status) records scoped test
+[Resolute profile](../validation.md#validation-status) records scoped test
 evidence. The old Focal repair steps below are historical, not an instruction
 to repeat completed repair work.
 
@@ -88,7 +93,7 @@ data-bearing service checks and the later WaterRA sample restores.
 
 ## Remaining recovery work
 
-Use the [migration gates and ordering](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+Use the [migration gates and ordering](../installation.md#gate-ready-to-erase-focal)
 rather than the initial repair backlog. Verify the combined Full Recreation
 profile on the existing interactive disposable VM before introducing automated
 OS installation; backup and credential rehearsal can proceed independently.
@@ -107,7 +112,7 @@ It does not block the documented manual installer path once its gates pass.
 ## Partial apply recovery
 
 For the current Focal/Resolute recovery checklist and command order, start at the
-repository [README](../README.md). If Ansible stops partway through, inspect the
+repository [README](../../README.md). If Ansible stops partway through, inspect the
 first failed task, registered command output, and final recap; correct that
 failure before retrying. Roles are designed to converge, but external installers
 and network services may have completed only part of their work.
@@ -144,7 +149,7 @@ credentials are separate requirements. None substitutes for the others.
 
 ## Ansible foundation
 
-The first Ansible profile is in [`ansible/README.md`](../ansible/README.md).
+The first Ansible profile is in [`ansible/README.md`](../../ansible/README.md).
 It consumes the shared repository-state policy, enforces disabled legacy/partner
 sources, and audits reviewed base and backup prerequisite packages. Package
 installation requires a separate opt-in. Dotbot remains responsible for links.
@@ -170,7 +175,7 @@ Python. Existing project virtual environments still point to pyenv's Python 3.9.
 and 3.10.0; preserve those runtime files until those project environments migrate.
 No uv
 installation is needed on a fresh machine. See
-[shared Python tooling](shared-python-tools.md) for preview and validation steps.
+[shared Python tooling](../language-tooling.md#python-pipx-hatch-and-project-environments) for preview and validation steps.
 Live provisioning succeeded on the repaired laptop: one changed task on first
 application, then `changed=0 failed=0` on the repeat. The shared tools audit at that milestone
 reported no drift across all declared CLI apps. Later clean VM work validated
@@ -187,11 +192,11 @@ Codex, repository-owned links, and the manifest-selected ACP runtime. Shared Mis
 is independently declared in `config/mise-tools.json` and provisioned before
 Emacs and Ruby consume it.
 The historical emacs-local repository is superseded. See
-[Emacs recovery](emacs-tools.md) for commands, package patch guards, authentication,
+[Emacs recovery](../emacs-tools.md) for commands, package patch guards, authentication,
 and authenticated ACP validation passed in the Resolute Desktop guest. Agent
 Shell was opened interactively there. Repeat account sign-in on a rebuilt machine
 as a manual step; credentials are not part of provisioning.
-See [credential and secret recovery](credential-recovery.md) for LastPass,
+See [credential and secret recovery](../credential-recovery.md) for LastPass,
 `authinfo.gpg`, SSH/GPG key migration, and IDrive recovery boundaries.
 
 Fresh-VM testing found gaps hidden by the repaired laptop. Dotfiles now handles
@@ -201,7 +206,7 @@ as `4d1c0d58e466ccf65786c9dbdac54bc35fe4e23f`, now selected by the initial-revis
 pin. The November 16 run required retries and a signed Snap workaround and is not
 clean-replay evidence; a separate fresh Resolute guest replay completed on
 November 18. See [the VM findings](vm-test-20261116.md) and
-[Emacs recovery](emacs-tools.md) for the respective results.
+[Emacs recovery](../emacs-tools.md) for the respective results.
 
 
 ## Supported Ubuntu profile milestone
@@ -215,10 +220,10 @@ replay and the interactive Desktop install/profile setup. The Desktop guest emit
 provisioning, startup/shutdown, ERT, authenticated ACP, and interactive Agent
 Shell checks. The XPS 13 9380's applicable Resolute live-USB hardware checks
 passed on 2026-12-06; this laptop has no fingerprint scanner. Keep the validated
-Focal installation intact until the [migration gates](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+Focal installation intact until the [migration gates](../installation.md#gate-ready-to-erase-focal)
 are complete and the user explicitly approves erasure. The clean main
 application bundle replay also passed; the combined Full Recreation replay is
 still outstanding.
 Vendor repositories and packages need fresh compatibility review; do not carry
 Bionic/Focal endpoints forward by string substitution. See
-[the 26.04 profile milestone](ubuntu-26.04-profile.md).
+[the 26.04 profile milestone](../validation.md).

@@ -50,10 +50,10 @@ a backup and a restore has been checked.
 
 ### Before reinstalling the laptop
 
-The [installation runbook](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+The [installation runbook](installation.md#gate-ready-to-erase-focal)
 owns the physical migration decision. Sample restores documented in the
-[recovery history](recovery-plan.md#historical-verified-focal-checkpoints) and
-[WaterRA inventory](software-inventory.md#data-bearing-service-follow-up-2026-11-28)
+[recovery history](archive/recovery-plan.md#historical-verified-focal-checkpoints) and
+[WaterRA inventory](validation.md#data-bearing-service-follow-up-2026-11-28)
 do not establish complete backup coverage or a successful older-version
 restore. Verify independent copies of irreplaceable files as well.
 

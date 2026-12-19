@@ -1,5 +1,10 @@
 # Laptop software inventory and declarative coverage
 
+> Historical record preserved from the pre-consolidation documentation. Statements
+> about pending work describe that period; use [installation](../installation.md)
+> and [validation](../validation.md) for current gates and evidence.
+
+
 ## Scope and confidence
 
 This is a read-only snapshot of the physical laptop, captured 2026-11-21. The
@@ -29,7 +34,7 @@ No software was installed or removed during this inventory.
 | Firefox LastPass extension | Firefox and managed extension policy | `config/firefox-extensions.json`, enabled with `--install-apps` or separately with `--provision-lastpass` | Extension policy was enabled and manually verified in the Resolute VM; account sign-in and MFA remain manual. |
 
 Optional native development, developer CLI, validation, and screenshot utility
-groups are described in [`developer-tooling.md`](developer-tooling.md). They are
+groups are described in [`developer-tooling.md`](../developer-tooling.md). They are
 not part of the observed Focal inventory; they are selections for the Resolute
 profile and its full-recreation option.
 
@@ -96,7 +101,7 @@ backup data stay out of Git. Dotfiles links a local freshness checker and
 optional user timer for the current client's observed logs, and an opt-in Ansible
 installer for the checksum-pinned official desktop Debian package. Account setup,
 backup selection, client log validation, and restore checks remain. See
-[IDrive backup setup](idrive-backups.md).
+[IDrive backup setup](../idrive-backups.md).
 
 ## Data-bearing service follow-up (2026-11-28)
 
@@ -128,7 +133,7 @@ backup selection, client log validation, and restore checks remain. See
 
 ## Remaining inventory and restoration work
 
-Follow the [installation runbook](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+Follow the [installation runbook](../installation.md#gate-ready-to-erase-focal)
 for migration ordering. The WaterRA sample restores recorded above do not
 replace a complete restore of the selected source and datasets, plus rebuilding
 the Python 3.9 environment from its project lockfile. Recheck any database or

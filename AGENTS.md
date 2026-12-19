@@ -10,9 +10,11 @@
 - `bootstrap-*` and `tooling/` own user-local runtimes and their manifests.
 - The private `~/.emacs.d` repository owns Emacs configuration and Codex ACP
   version declarations. Do not copy its configuration or secrets here.
-- `docs/software-inventory.md` tracks coverage and pending application choices.
-- `docs/ubuntu-26.04-profile.md` records scoped Resolute test evidence;
-  `docs/ubuntu-resolute-laptop-install-runbook.md` owns current migration gates.
+- `docs/system-applications.md` owns application selection; `docs/language-tooling.md`
+  owns runtime operating procedures. Exact pins and package declarations live in `config/`.
+- `docs/archive/` preserves historical records, not current instructions.
+- `docs/validation.md` records scoped Resolute test evidence;
+  `docs/installation.md` owns current migration gates.
   Historical recovery checkpoints do not imply the full profile or data restore passed.
 
 Focal and Resolute use separate Hatch environments because the existing Focal

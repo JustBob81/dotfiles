@@ -16,8 +16,19 @@ complete data and credential recovery, and physical migration are not yet
 documented as complete.
 
 **Before replacing the existing installation**, follow the
-[authoritative migration gates](docs/ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal).
-For historical evidence see the [Resolute profile validation record](docs/ubuntu-26.04-profile.md#validation-status).
+[authoritative migration gates](docs/installation.md#gate-ready-to-erase-focal).
+For historical evidence see the [Resolute profile validation record](docs/validation.md#validation-status).
+
+## Documentation
+
+- [Installation and recovery gates](docs/installation.md)
+- [Hardware validation](docs/hardware-validation.md) and [test evidence](docs/validation.md)
+- [Ansible provisioning](ansible/README.md), [application policy](docs/system-applications.md),
+  [developer tools](docs/developer-tooling.md), [language tooling](docs/language-tooling.md)
+  and [Emacs/Codex](docs/emacs-tools.md)
+- [Credentials](docs/credential-recovery.md), [backups](docs/idrive-backups.md)
+  and [maintenance](docs/update-management.md)
+- [Historical records](docs/archive/)
 
 ## Existing Focal laptop
 
@@ -41,7 +52,7 @@ For historical evidence see the [Resolute profile validation record](docs/ubuntu
 
 ## Fresh Resolute laptop
 
-1. For an existing laptop replacement, complete the [pre-install gates](docs/ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+1. For an existing laptop replacement, complete the [pre-install gates](docs/installation.md#gate-ready-to-erase-focal)
    and obtain explicit approval before any disk erasure. Verify backup and
    credential recovery; see [credential recovery](docs/credential-recovery.md).
 2. Install Ubuntu 26.04, connect to the network, and ensure the account can use
@@ -87,34 +98,10 @@ reports manager updates and candidates from registered upstream feeds;
 `./upgrade` applies manager updates and reconciles current manifest pins. Neither
 command performs an Ubuntu release upgrade or changes version pins.
 
-Results below refer to the noted profile/revision and are scoped to those
-commands. The physical live-USB result is recorded separately from VM
-provisioning and does not prove a complete personal-data restore.
-
-| Area | Revision / environment | Checks and result | Evidence |
-|---|---|---|---|
-| Focal baseline | Existing laptop; original test revision was not captured | `./ansible/run --syntax-check`, `./ansible/run --check`, repeat `./ansible/run --apply` passed; package application is separately opt-in | Run the commands above on the laptop; prior Ansible output was not retained |
-| Resolute Server baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (dirty snapshot SHA256 `1df86946d6638ba71f36f1ee7ef41ead953a8e451c2e255958cf1bf410a67fd6`) | `./ansible/vm-resolute/run`: fresh 26.04.1 cloud VM syntax, check, package apply, repeat `changed=0` passed | `~/.emacs.d/var/vm-resolute-20261117-045406` on the test host |
-| Resolute Desktop baseline | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 (initial snapshot SHA256 `0fdf394e823bb40e4714f4d28e3e24700b417c8f150fdbde31128a19e12f75f8`) | `./ansible/vm-desktop-resolute/run`, manual Ubuntu install, then `provision-from-seed.sh`: profile setup, repeat `changed=0`, restart/login/shutdown passed | `~/.emacs.d/var/vm-desktop-resolute-20261117-051623` on the test host |
-| Resolute `--install-apps` bundle | Dotfiles `acca3bc497adea4156a14c335d6378c7749b3862`, snapshot SHA256 `acc564b4956ebc51252000d260f6faa59b4bfb1bf7f871b91ad8cc0fc2e27b6c`, 2026-12-06 (local date) | Fresh 26.04.1 Desktop VM with Firefox absent: check mode and first/repeat applies passed; repeat reported `changed=0 failed=0` | `~/.emacs.d/var/vm-desktop-resolute-20261207-032204` on test host; guest logs in `~/resolute-desktop-results` |
-| Resolute Full Recreation profile | PR #6 known validation boundary, 2026-12-07 | The main `--install-apps` bundle passed its clean-VM replay. The other separately opted-in groups have not been exercised together as one Full Recreation apply. | Pending: [combined clean-VM gate](docs/ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal) |
-| Emacs/Codex and LastPass | Dotfiles `c7f67950931c1f585dbc5053d5ba0b825a6681bf`, 2026-11-17 | Emacs startup/shutdown, three ERT tests, authenticated ACP and interactive Agent Shell passed; LastPass policy and extension were confirmed by the user | Same Desktop VM evidence directory; exact regression commands are in [`docs/emacs-tools.md`](docs/emacs-tools.md); sign-in is manual |
-| XPS 13 9380 hardware | Physical laptop; 2026-12-06 | Applicable live-USB hardware checks passed; the laptop has no fingerprint scanner. Optional `libinput` and `pactl` commands were absent; GNOME and PipeWire checks were used. | [`docs/ubuntu-resolute-laptop-install-runbook.md`](docs/ubuntu-resolute-laptop-install-runbook.md#physical-xps-live-usb-check-2026-12-06) |
-
-The VM revisions and detailed acceptance scope are recorded in
-[`docs/ubuntu-26.04-profile.md`](docs/ubuntu-26.04-profile.md). VM evidence
-contains local paths and may include machine-specific output; it is not tracked.
+See [validation evidence](docs/validation.md) for recorded VM, hardware and recovery results. The combined Full Recreation replay and complete recovery gates remain outstanding.
 
 ## When a run stops partway through
 
-Ansible stops at the first failed task. Read the failed task and the recap before
-retrying. Do not rerun a fresh-disk VM runner against an existing disk. For a
-failed runtime install, keep the existing launcher and inspect its target and
-the timestamped backups under `~/.local/share/laptop-tools/backups`. For APT
-source/key failures, inspect `/etc/apt/sources.list.d/` and the matching
-`config/*repositories*.json` policy; restore or repair only the source named by
-the failed task. Snap store timeouts are transient network failures: retry on a
-working connection, or use the documented verified offline Snap transfer path.
-For Dotbot conflicts, inspect the conflicting path and the backup noted by
-Dotbot; do not overwrite user content automatically. See
-[`docs/recovery-plan.md`](docs/recovery-plan.md) for data and rollback steps.
+Read the first failed task and recap before retrying. Do not reuse a fresh-disk
+VM runner on an existing disk. See [provisioning troubleshooting](ansible/README.md#partial-apply-recovery)
+for runtime, APT, Snap and Dotbot recovery procedures.

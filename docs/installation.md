@@ -1,4 +1,4 @@
-# Ubuntu Resolute laptop installation runbook
+# Laptop installation and recovery
 
 This runbook is for replacing Ubuntu 20.04 Focal on the Dell XPS 13 9380 with
 Ubuntu 26.04 Resolute. It assumes a **fresh installation that erases the
@@ -19,7 +19,7 @@ guide](https://ubuntu.com/desktop/docs/en/26.04/tutorial/install-ubuntu-desktop/
 
 This is the authoritative readiness checklist. PR #6 is merged; scoped
 Server, Desktop, main application bundle and applicable live-USB checks are
-recorded in the [profile validation record](ubuntu-26.04-profile.md#validation-status).
+recorded in the [profile validation record](validation.md#validation-status).
 No combined Full Recreation replay or completed physical migration is recorded.
 
 ### 1. Establish a complete provisioning control (outstanding)
@@ -43,10 +43,10 @@ No combined Full Recreation replay or completed physical migration is recorded.
 ### 2. Verify recovery and hardware (can run in parallel with step 1)
 
 - [x] Applicable XPS live-USB hardware checks passed on 2026-12-06
-  ([record below](#physical-xps-live-usb-check-2026-12-06)). Recheck if the
+  ([validation record](validation.md#physical-xps-live-usb-check-2026-12-06)). Recheck if the
   installer or required hardware changes; test required peripherals not
   connected during the recorded run. Stop for unresolved required-device or
-  suspend/resume failures. Use the [live USB checklist](ubuntu-resolute-live-usb-checklist.md).
+  suspend/resume failures. Use the [live USB checklist](hardware-validation.md).
 - [ ] Run `idrive-backup-health` on the existing client. Confirm a recent
   successful backup, selected folders, exclusions and failure counts locally
   and in the account. Verify representative current and older-version restores
@@ -56,7 +56,9 @@ No combined Full Recreation replay or completed physical migration is recorded.
 - [ ] Verify all intended personal files, including `~/my_documents` and
   `~/mywd/waterRA`. Restore the WaterRA source and required datasets and
   reconstruct its Python 3.9 project environment from the lockfile, not an
-  old virtual environment. See [inventory evidence](software-inventory.md#data-bearing-service-follow-up-2026-11-28).
+  old virtual environment. A dependency rebuild from restored project files
+  already passed on 2026-11-28; complete source/data restoration still needs
+  verification. See [validation evidence](validation.md#data-bearing-service-follow-up-2026-11-28).
   Recheck database/container state if used since that inventory.
 - [ ] If archiving `Backup_HDD0_20150629_2134` in IDrive Cloud Drive, wait for
   upload completion, verify every segment and total size, and restore the
@@ -176,67 +178,6 @@ is only for testing and is not a capacity reference for the laptop.
    is not yet validated for the desktop client; use the client and web status
    until its log format and checker have been verified.
 
-## Validation record
+## Recording results
 
-Record the installer ISO version/checksum, date, selected disk model/capacity,
-encryption mode (never the passphrase), hardware checks, backup/restore results,
-dotfiles commit, profile outputs, and any unresolved manual steps. Do not store
-passwords, passphrases, private keys, account tokens, or decrypted authinfo in
-this runbook. Update this document if the installer choices or profile change.
-
-<a id="physical-xps-live-usb-check-2026-12-06"></a>
-
-### Physical XPS live-USB check — 2026-12-06
-
-- Booted the signed Ubuntu 26.04.1 Desktop image in **Try Ubuntu** mode; no
-  installation or internal-drive changes were made. The ISO SHA-256 matched
-  Canonical's signed `SHA256SUMS` entry:
-  `601e30fbf5d97759367c632e2c33630665039b7e2158fd068403da3ccf1bda1f`.
-- Wi-Fi, route, and DNS checks passed. The display adapter and `i915` driver,
-  PipeWire audio devices, webcam video devices, USB devices, and firmware
-  inventory were detected. Battery reported Full at 100%; the filtered kernel
-  error log had no entries.
-- The user confirmed the remaining applicable interactive hardware checks
-  passed, including display/input, audio/microphone/camera, Bluetooth, and
-  suspend/resume. Any peripherals not connected during the test remain deferred.
-- The live session did not include the optional `libinput` or `pactl` commands;
-  GNOME handled input and PipeWire handled audio without them. The user confirmed
-  that this laptop has no fingerprint scanner, so fingerprint checks are not
-  applicable.
-- No SSID, IP address, Bluetooth MAC address, drive serial, or raw diagnostic
-  output is retained in this repository. The corresponding PR comments were
-  removed to avoid publishing those identifiers.
-
-### Disposable Desktop VM: offline shell migration — 2026-12-05
-
-- Evidence directory: `~/.emacs.d/var/vm-desktop-resolute-20261205-190924`.
-- Dotfiles source revision: `ee5f04944e9e919dbad8a1378b4357a0f037b026`, with local
-  shell-migration changes. Seed archive SHA-256:
-  `e8e0ff0049b675ec6d95d8e4b81a77e5705c1e8ae56a7da8951890a329b0ab80`.
-- `./verify-dotfiles-install` passed: offline Dotbot install backed up and linked
-  all nine managed shell startup files in a temporary home.
-- Actual `./install` completed in the guest. It preserved the pre-existing
-  `.profile`, `.bashrc`, and `.bash_logout` in the dated backup directory and
-  created the declared shell links.
-- The initial package apply stopped because the VM sudo password was entered
-  incorrectly. After correcting authentication, the explicit package apply
-  succeeded; the repeat recap was `ok=27 changed=0 failed=0 skipped=213`.
-- After reboot, `ps -p $$ -o comm=` reported `zsh` and the account's configured
-  shell was `/usr/bin/zsh`.
-- This validates the seed install and shell migration on a disposable Resolute
-  VM. That run did not validate the physical XPS hardware, the full application
-  bundle, or personal-data restore; later checks are recorded below.
-
-### Disposable Desktop VM: `--install-apps` replay — 2026-12-06
-
-- Evidence directory: `~/.emacs.d/var/vm-desktop-resolute-20261207-032204`.
-- Dotfiles source commit: `acca3bc497adea4156a14c335d6378c7749b3862`;
-  source snapshot SHA-256:
-  `acc564b4956ebc51252000d260f6faa59b4bfb1bf7f871b91ad8cc0fc2e27b6c`.
-- On a fresh Ubuntu 26.04.1 Desktop VM, Firefox was absent for the
-  `--check --install-apps` run. Check mode, the first apply, and the repeat
-  apply all passed; the user confirmed the repeat reported `changed=0 failed=0`.
-- Guest command logs are in `~/resolute-desktop-results`. The evidence directory
-  and guest logs remain outside the repository. This run validates the main
-  `--install-apps` bundle; it does not combine every separate Full Recreation
-  opt-in group into a single apply or validate personal-data restoration.
+Record new test evidence in [validation](validation.md), keeping exact source revisions, commands, results and limitations. Keep passwords, keys and machine-specific raw logs outside Git.
