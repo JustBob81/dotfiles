@@ -145,7 +145,7 @@ genisoimage -quiet -output "$base/seed.iso" -volid cidata -joliet -rock user-dat
 date -u > run-started
 
 ssh_args=(-i "$base/id_ed25519" -p "$port" -o "IdentitiesOnly=yes" -o "ForwardAgent=no" \
-    -o "BatchMode=yes" -o "ConnectTimeout=5" -o "StrictHostKeyChecking=accept-new" \
+    -o "ServerAliveInterval=20" -o "ServerAliveCountMax=3" -o "BatchMode=yes" -o "ConnectTimeout=5" -o "StrictHostKeyChecking=accept-new" \
     -o "UserKnownHostsFile=$base/known_hosts")
 # shellcheck disable=SC2029
 ssh_guest() { ssh "${ssh_args[@]}" vmtest@127.0.0.1 "$@"; }
@@ -198,7 +198,7 @@ for ((i=0; i<150; i++)); do
     sleep 2
 done
 [[ "$ready" == true ]] || { printf '%s\n' 'Guest SSH did not become ready; inspect console.log.' >&2; exit 1; }
-ssh_guest 'cloud-init status --wait'
+timeout 600 ssh "${ssh_args[@]}" vmtest@127.0.0.1 'cloud-init status --wait'
 scp -i "$base/id_ed25519" -P "$port" -o IdentitiesOnly=yes -o ForwardAgent=no \
     -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$base/known_hosts" \
     "$base/dotfiles-snapshot.tar.gz" "$base/dotfiles-snapshot.sha256" \

@@ -3,7 +3,14 @@ set -euo pipefail
 mkdir -p "$HOME/vm-results" "$HOME/.dotfiles"
 exec > >(tee "$HOME/vm-results/provision.log") 2>&1
 phase() { printf '%s\n' "$1" | tee "$HOME/vm-results/phase"; }
-trap 'printf "%s\n" "$?" > "$HOME/vm-results/exit-status"' EXIT
+# Report the current phase even when a package manager buffers output.
+(
+    while sleep 30 >/dev/null 2>&1; do
+        printf '[%ss elapsed] %s\n' "$SECONDS" "$(cat "$HOME/vm-results/phase")"
+    done
+) >&2 &
+heartbeat=$!
+trap 'printf "%s\n" "$?" > "$HOME/vm-results/exit-status"; kill "$heartbeat" 2>/dev/null || true' EXIT
 
 phase 'Verify fresh Ubuntu Resolute cloud image'
 date -u
@@ -17,7 +24,13 @@ tar -xzf /tmp/dotfiles-snapshot.tar.gz -C "$HOME/.dotfiles"
 cd "$HOME/.dotfiles"
 
 phase 'Install declared shared bootstrap prerequisite'
-sudo apt-get update
+# This guest is disposable. Include APT calls made by Ansible.
+sudo tee /etc/apt/apt.conf.d/99dotfiles-vm >/dev/null <<'APT'
+Acquire::Retries "3";
+Acquire::http::Timeout "30";
+Acquire::https::Timeout "30";
+APT
+sudo apt-get update --error-on=any
 sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y direnv
 
 phase 'Bootstrap project controller'
