@@ -9,6 +9,7 @@ case "${1:-}" in
   *) echo 'Usage: idrive-snapshot --probe | --authinfo' >&2; exit 2 ;;
 esac
 [[ $# == 1 ]] || exit 2
+tools=$(dirname "$(realpath "$0")")
 cd "$HOME"
 out=Documents/IDriveSnapshots
 [[ -d Documents && ! -L Documents ]] || { echo 'Expected a local Documents directory' >&2; exit 1; }
@@ -30,12 +31,7 @@ if [[ $1 == --probe ]]; then
 else
   root=.
   item=.authinfo.gpg
-  [[ -f $item && -s $item && ! -L $item && -O $item && $(stat -c %a "$item") == 600 ]] ||
-    { echo 'Expected a nonempty, owner-only .authinfo.gpg' >&2; exit 1; }
-  case "$(LC_ALL=C file -b "$item")" in
-    *PGP*encrypted*) ;;
-    *) echo 'Unrecognized encrypted file format' >&2; exit 1 ;;
-  esac
+  python3 "$tools/idrive_credentials.py"
 fi
 tar --acls --xattrs --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime -czf "$work/archive" -C "$root" "$item"
 tar --acls --xattrs -dzf "$work/archive" -C "$root"

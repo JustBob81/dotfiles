@@ -11,6 +11,7 @@ import time
 
 CONFIG = Path(__file__).resolve().parents[1] / "config"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from idrive_credentials import encrypted_input
 from idrive_backup_health import freshness, online_sets, read, require
 
 
@@ -101,6 +102,8 @@ def selection(folder, home, policy):
     expected = {home / name for name in policy["include"]}
     issues = ["missing selection " + p.name for p in sorted(expected - actual)]
     issues += ["source missing " + p.name for p in sorted(expected) if not p.exists()]
+    if ".authinfo.gpg" in policy["include"] and not encrypted_input(home / ".authinfo.gpg"):
+        issues.append("review .authinfo.gpg encryption, ownership and permissions")
     if "key-recovery" in policy["include"] and not recovery_files(home / "key-recovery"):
         issues.append("review key-recovery contents, encryption format, checksums and permissions")
     extra = actual - expected

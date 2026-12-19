@@ -33,7 +33,8 @@ class PolicyTests(unittest.TestCase):
         for name in self.policy["include"]:
             path = self.home / name
             if name == ".authinfo.gpg":
-                path.touch()
+                path.write_bytes(b"synthetic ciphertext")
+                path.chmod(0o600)
             else:
                 path.mkdir(mode=0o700)
             self.paths[str(path) + ("/" if path.is_dir() else "")] = {}
@@ -47,7 +48,9 @@ class PolicyTests(unittest.TestCase):
         original = cli["subprocess"].check_output
         self.inspect = inspector.start()
         self.addCleanup(inspector.stop)
-        self.inspect.side_effect = lambda args, **kw: (b"GPG symmetrically encrypted data"
+        self.inspect.side_effect = lambda args, **kw: (
+            b"PGP RSA encrypted session key" if args[0] == "file" and args[-1].endswith(".authinfo.gpg")
+            else b"GPG symmetrically encrypted data"
             if args[0] == "file" else original(args, **kw))
         self.selection.write_text(json.dumps(self.paths))
         self.links = self.home / ".config/systemd/user/timers.target.wants"
@@ -84,6 +87,20 @@ class PolicyTests(unittest.TestCase):
         self.assertIn("missing selection scan", report)
         self.assertIn("key-recovery", report)
         self.assertEqual(self.selection.read_bytes(), before)
+
+    def test_authinfo_guard(self):
+        path = self.home / ".authinfo.gpg"
+        path.chmod(0o644)
+        self.assertIn(".authinfo.gpg", self.audit(1))
+        path.chmod(0o600)
+        self.inspect.side_effect = None
+        self.inspect.return_value = b"ASCII text"
+        self.assertFalse(cli["encrypted_input"](path))
+        path.write_bytes(b"")
+        self.assertFalse(cli["encrypted_input"](path))
+        path.unlink()
+        path.symlink_to(self.archive)
+        self.assertFalse(cli["encrypted_input"](path))
 
     def test_recovery_guard(self):
         self.archive.chmod(0o644)
