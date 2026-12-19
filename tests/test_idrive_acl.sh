@@ -25,13 +25,20 @@ mkdir stage/sample/readme.txt
 reject "${recover[@]}" --apply
 rmdir stage/sample/readme.txt
 mv stage/saved stage/sample/readme.txt
-mkdir source/sample/empty
+mkdir -m 755 source/sample/empty
 "$tool" snapshot source/sample source/typed.acl
 touch stage/sample/empty
 reject "$tool" recover stage/sample source/typed.acl --sha256 "$(sha256sum source/typed.acl | cut -d" " -f1)" --apply
 [[ $(stat -c %a stage/sample/empty) == 600 ]]
 unlink stage/sample/empty
 rmdir source/sample/empty
+mkdir named
+setfacl -m "u:$(id -u):r" named
+reject "$tool" snapshot named named.acl
+setfacl -b named
+setfacl -m "d:g:$(id -g):r" named
+reject "$tool" snapshot named named.acl
+[[ ! -e named.acl ]]
 for entry in 'user:12345:r--' 'default:group:12345:r--'; do
     sed "0,/^user::/s/^user::rwx/$entry\\nuser::rwx/" source/permissions.acl > named.acl
     reject "$tool" recover stage/sample named.acl --sha256 "$(sha256sum named.acl | cut -d' ' -f1)" --apply
