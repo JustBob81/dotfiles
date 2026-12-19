@@ -38,8 +38,18 @@ chmod 700 stage
 [[ $(stat -c %a stage/sample/private.txt) == 600 ]]
 diff -r source/sample stage/sample
 "$tool" snapshot stage/sample stage/permissions.acl
-cmp source/permissions.acl stage/permissions.acl
+# Recursive getfacl follows directory order, which can change after relinking.
+python3 - <<'CHECK'
+from pathlib import Path
+
+def blocks(directory):
+    return sorted((Path(directory) / "permissions.acl").read_bytes().split(b"\n\n"))
+
+if blocks("source") != blocks("stage"):
+    raise SystemExit("Restored ACL records differ")
+CHECK
+cp stage/permissions.acl before-rejection.acl
 ln -s private.txt stage/sample/link
 reject "$tool" snapshot stage/sample stage/permissions.acl
-cmp source/permissions.acl stage/permissions.acl
+cmp before-rejection.acl stage/permissions.acl
 echo 'ACL fixtures passed'
