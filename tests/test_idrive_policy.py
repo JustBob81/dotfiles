@@ -158,6 +158,10 @@ class PolicyTests(unittest.TestCase):
         self.assertIn("found 2", self.audit(2))
 
     def test_archive_audit(self):
+        self.timer["UnitFileState"] = "linked"
+        self.audit(0)
+        self.timer["ActiveState"] = "active"
+        self.assertIn("not disabled", self.audit(1))
         self.timer.update(UnitFileState="enabled", ActiveState="active")
         self.assertIn("not disabled", self.audit(1))
         self.policy["enable_authinfo_snapshot"] = True

@@ -75,6 +75,18 @@ if [[ ${1:-baseline} == idrive ]]; then
     test -s "$HOME/IDriveACLs/scan.acl"
     bash tests/test_idrive_acl.sh
     bash tests/test_idrive_snapshot.sh
+    phase 'Verify credential timer opt-in and opt-out without any account data'
+    policy=config/idrive-backup-policy.json
+    cp "$policy" "$HOME/policy-original.json"
+    sed -i 's/"enable_authinfo_snapshot": false/"enable_authinfo_snapshot": true/' "$policy"
+    "${play[@]}" | tee "$HOME/vm-results/archive-enable.log"
+    systemctl --user is-enabled --quiet idrive-snapshot.timer
+    systemctl --user is-active --quiet idrive-snapshot.timer
+    mv "$HOME/policy-original.json" "$policy"
+    "${play[@]}" | tee "$HOME/vm-results/archive-disable.log"
+    if systemctl --user is-active --quiet idrive-snapshot.timer; then exit 1; fi
+    if systemctl --user is-enabled --quiet idrive-snapshot.timer; then exit 1; fi
+    test "$HOME/.config/systemd/user/idrive-snapshot.timer" -ef "$PWD/config/systemd/user/idrive-snapshot.timer"
     phase 'RESOLUTE_IDRIVE_REPLAY_COMPLETE'
     exit 0
 fi

@@ -156,7 +156,7 @@ def credential_snapshot(home, policy, now):
     active = state.get("ActiveState")
     require(active and enabled is not None, "missing timer state")
     if not policy["enable_authinfo_snapshot"]:
-        if active != "inactive" or enabled not in ("disabled", "masked", ""):
+        if active != "inactive" or enabled not in ("disabled", "linked", "linked-runtime", "masked", ""):
             return ["credential timer is not disabled and inactive as requested"], ""
         return [], ""
     issues = []

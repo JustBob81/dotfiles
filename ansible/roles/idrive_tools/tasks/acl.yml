@@ -107,11 +107,31 @@
               - idrive_acl_paths.results[6].stat.lnk_source | default('') == acl_units ~ '/idrive-snapshot.service'
               - idrive_acl_paths.results[7].stat.lnk_source | default('') == acl_units ~ '/idrive-snapshot.timer'
 
+        # systemctl disable may also unlink the Dotbot unit itself.
+        - name: Inspect the archive timer enablement link before opt-out
+          ansible.builtin.stat:
+            path: "{{ acl_home }}/.config/systemd/user/timers.target.wants/idrive-snapshot.timer"
+          register: archive_wants
+          when: not archive_enabled
+
+        - name: Refuse to remove conflicting enablement paths
+          ansible.builtin.assert:
+            that:
+              - archive_wants.stat.lnk_source | default('') == acl_units ~ '/idrive-snapshot.timer'
+          when: not archive_enabled and archive_wants.stat.exists
+
+        - name: Remove only the managed enablement link on opt-out
+          ansible.builtin.file:
+            path: "{{ archive_wants.stat.path }}"
+            state: absent
+          when: not archive_enabled and archive_wants.stat.exists
+
         - name: Apply the encrypted credential snapshot policy
           ansible.builtin.systemd_service:
             scope: user
             name: idrive-snapshot.timer
-            enabled: "{{ archive_enabled }}"
+            enabled: "{{ true if archive_enabled else omit }}"
+            daemon_reload: "{{ not ansible_check_mode and not archive_enabled and archive_wants.stat.exists }}"
             state: "{{ 'started' if archive_enabled else 'stopped' }}"
 
 - name: Explain deferred ACL setup outside a configured user session
