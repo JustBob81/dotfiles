@@ -844,3 +844,71 @@ nine roots. All parsed successfully. After accounting for systemd's
 inactive `linked` state, `./tooling/idrive-policy --diff` flagged only the
 nine pre-change manifests. Verify fresh scheduled captures and their upload
 before relying on them for recovery.
+
+## Focal online ACL round trip on 2026-12-19 (EST)
+
+At `0bad1dd319645693ceed5ed77f2f6c028c5b175a`, the desktop 1.15.0
+client selected all 13 expected paths. The initial audit flagged nine
+legacy ACL manifests. Private copies of both generations and their
+respective SHA-256 lists were retained outside Git. This section is the
+sanitized evidence. The following commands summarize the local checks
+with private paths represented by variables.
+
+```bash
+# $d is a new private directory. Use a fresh destination for each run.
+preserve_acl_set() {
+    local copy=$1
+    mkdir -m 700 "$copy" &&
+    cp -p -- "$HOME"/IDriveACLs/*.acl "$copy/" &&
+    (cd "$copy" && sha256sum -- *.acl > SHA256SUMS && sha256sum --check --quiet SHA256SUMS) &&
+    (cd "$HOME/IDriveACLs" && sha256sum --check "$copy/SHA256SUMS")
+}
+set -e
+umask 077
+preserve_acl_set "$d/legacy"
+python3 - <<'CHECK'
+import json, subprocess
+roots = json.load(open("config/idrive-acl-roots.json"))
+units = [subprocess.check_output(
+    ["systemd-escape", "--template=idrive-acl@.service", "--", root],
+    text=True).strip() for root in roots]
+subprocess.run(["systemctl", "--user", "start", *units], check=True)
+CHECK
+preserve_acl_set "$d/current"
+./tooling/idrive-policy --check
+```
+
+The bundled CLI's **Start backup** reported 407,421 considered, nine
+modified files uploaded, 407,412 already present and zero failures.
+**Restore now** retrieved only `scan.acl` into a private test directory
+after manual device verification. The original restore selection was
+reinstated and verified. The 5,053-byte download matched the pre-upload
+copy exactly. The restored manifest itself arrived with mode 0777 and
+was restricted to 0600 after checking it was a single-link owned file.
+
+```bash
+cmp "$m" "$d/current/scan.acl"
+chmod 600 "$m"
+digest=$(awk '$2=="scan.acl"{print $1}' "$d/current/SHA256SUMS")
+# Private staging copy only. Never run chmod against the source.
+mkdir -m 700 "$d/stage"
+cp -a -- "$HOME/scan" "$d/stage/"
+chmod -R 700 "$d/stage/scan"
+./tooling/idrive_acl.py recover "$d/stage/scan" "$m" --sha256 "$digest"
+./tooling/idrive_acl.py recover "$d/stage/scan" "$m" --sha256 "$digest" --apply
+./tooling/idrive_acl.py recover "$d/stage/scan" "$m" --sha256 "$digest" --apply
+diff -qr --no-dereference "$HOME/scan" "$d/stage/scan"
+./tooling/idrive-policy --check
+```
+
+Preview found 37 differences across 37 entries. Apply verified every ACL
+and mode, repeat found zero differences, and content comparison passed.
+Only the manifest came from the cloud. The test used a local copy of the
+data. Older versions and the other eight manifests were not restored.
+
+**Scheduler follow-up remains open.** The audit passed after the manual
+job, but the bundled CLI reported IDrive Cron stopped under Others →
+Services. The disabled legacy `idrivecron.service` references the absent
+`/etc/idrivecron.pl`. Do not enable that obsolete unit. Verify the desktop
+scheduler and observe an unattended successful backup before relying
+on automatic uploads. No service configuration was changed during this test.
