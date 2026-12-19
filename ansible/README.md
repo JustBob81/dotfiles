@@ -127,7 +127,9 @@ Run `./tooling/idrive-policy --check` after manual setup and the first backup.
 Fresh installs use the checksum-pinned desktop package. The role preserves
 existing reviewed versions, installs ACL utilities and creates a missing login
 entry. It respects existing startup files. The credential archive timer is
-opt-in through `enable_authinfo_snapshot` and stays inactive by default.
+opt-in through `enable_authinfo_snapshot`. Applying false stops the managed
+timer and removes its enablement link while preserving the Dotbot unit and
+existing archives.
 After Dotbot links the ACL templates, provisioning in a desktop session enables
 the daily user timers for `config/idrive-acl-roots.json`. Resolute full-recreation
 includes this step. Check `systemctl --user list-timers 'idrive-acl*'` and select

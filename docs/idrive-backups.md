@@ -66,9 +66,16 @@ Use these commands from the checkout:
   It reads only the local selection index and job summary for one profile.
   It checks the latest reported job status, failed count and end time.
   It also checks for private, nonempty ACL manifests updated within 48 hours
-  and matching timer enablement links. Verify actual runs using the journal.
+  and matching timer enablement links. It parses each typed manifest and
+  checks the root, parent directories, record count and ACL syntax. These
+  checks do not authenticate a manifest. Save independent checksums.
+  The audit also checks the credential timer against the policy. An enabled
+  policy requires a recent private archive containing only the current
+  ciphertext. Verify actual runs using the journal.
 - **Diff** omits informational lines. Unexpected paths outside policy are
-  counted without printing private filenames. Review the selection locally.
+  counted without printing private filenames. A selected `.authinfo.gpg`
+  must be a nonempty, single-link regular file owned by the user with mode
+  0600 and a recognized encrypted format. This is a format check only. Review the selection locally.
   The checker accepts private, owner-controlled `key-recovery` directories
   containing only dated GPG archive and checksum pairs. It checks the local
   `file` signature and recomputes each SHA-256 digest. These checks cannot
@@ -148,6 +155,23 @@ and Python `Path.lstat()`. No secret contents were recorded.
 
 ### Direct-file ACL recovery
 
+**Format change in PR #11.** Older manifests lack entry types and counts.
+The current helper rejects them. Keep older backup versions with their
+original digests. Capture new manifests from the original known-good trees
+before migration, let IDrive upload them and verify them in Online Restore.
+Never generate replacement metadata from a restore with lost permissions.
+Use the scheduled capture instructions below or wait for the next daily run.
+The audit flags older manifests until the new captures succeed.
+
+For a fresh disposable test, use an unused path and save the printed
+SHA-256 independently. If the example directory exists, choose a new name
+and use it throughout the test.
+
+```bash
+original="$HOME/Documents/IDrive-ACL-Test"
+tooling/idrive_acl.py probe "$original"
+```
+
 The disposable test is `~/Documents/IDrive-ACL-Test`. Back up the entire
 folder. Check for `permissions.acl` and all three files under `sample/` in
 Online Restore. Restore the folder to a separate empty location, preserving
@@ -167,7 +191,7 @@ original="$HOME/Documents/IDrive-ACL-Test"
 diff -r --no-dereference "$original" "${restored:?}"
 stage=$(mktemp -d)
 cp -a -- "$restored/sample" "$restored/permissions.acl" "$stage/"
-digest=68bfe82d8435b1657041e90e3ed201e76e70af283642bed305ef918ff77d0d92
+read -r -p "Independent SHA-256 from this probe: " digest
 tooling/idrive_acl.py recover "$stage/sample" "$stage/permissions.acl" --sha256 "$digest"
 ```
 
@@ -224,12 +248,17 @@ The role enables the desktop health timer when its Dotbot links are installed.
 Credential archiving remains opt-in.
 
 Only use complete, stable trees with matching numeric owners and groups.
-The helper rejects links, special files, foreign owners, special mode bits
-and missing or extra paths. Use an archive for complex trees. Check resource
+The helper rejects links, special files, foreign owners, special mode bits,
+file/directory substitutions and missing or extra paths. Named user or group
+entries in either access or default ACLs are refused at capture and replay.
+Review their identity mappings separately before any cross-machine restore. Use an archive for complex trees. Check resource
 use before scaling up because the helper holds manifests in memory. It does
 not restore extended attributes, recreate files or map accounts.
 
 #### Local evidence for the ACL test
+
+The following December 14 commands used the original untyped format.
+Direct byte comparisons with raw `getfacl` output apply only to that format.
 
 On 2026-12-14 at base `8019050dd74bfd98c874ee37e67e6c830a4eeb16` with
 working tree changes, these checks passed. Sanitized results are recorded
@@ -295,14 +324,17 @@ Dotbot links the archive service and timer. In the shared backup policy
 `enable_authinfo_snapshot` defaults to false. To opt in, confirm Documents
 is backed up, inspect the destination, set the flag to true and re-run the
 appropriate IDrive provisioning preview and apply. Verify with
-`systemctl --user list-timers idrive-snapshot.timer`. Changing the flag back
-to false leaves any previously enabled timer alone. Disable it explicitly
-when retiring that backup.
+`systemctl --user list-timers idrive-snapshot.timer`. After switching back
+to false, preview and apply provisioning again to stop and disable the
+managed timer. Existing archives are retained. Conflicting local units are
+preserved. Audit the result with `./tooling/idrive-policy --check`.
+When a verified archive is identical, the helper updates its modification
+time to record the successful check without rewriting the contents.
 
 The persistent user timer targets 16:30 local time ahead of the observed
 17:12 schedule. It can run late after login or sleep. Check service results
-with `journalctl --user -u idrive-snapshot.service`. Disable with
-`systemctl --user disable --now idrive-snapshot.timer`. Retain the original
+with `journalctl --user -u idrive-snapshot.service`. Use the policy opt-out
+above to preserve the Dotbot unit link. Retain the original
 backup until the encrypted archive has also passed a separate restore test.
 
 On 2026-12-13 at the audit base revision with the working tree changes,
