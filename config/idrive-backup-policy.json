@@ -1,0 +1,32 @@
+{
+  "enable_authinfo_snapshot": false,
+  "include": [
+    ".authinfo.gpg",
+    "Calibre Library",
+    "Documents",
+    "IDriveACLs",
+    "Music",
+    "Pictures",
+    "Videos",
+    "document_backup",
+    "ebooks",
+    "key-recovery",
+    "my_documents",
+    "mywd",
+    "scan"
+  ],
+  "exclude_directory_names": [
+    "node_modules",
+    ".venv",
+    ".hatch",
+    ".direnv",
+    "__pycache__"
+  ],
+  "schedule": {
+    "frequency": "daily",
+    "snapshot_time": "16:30",
+    "backup_time": "17:12"
+  },
+  "maximum_snapshot_age_hours": 48,
+  "maximum_backup_age_hours": 72
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Prepare IDrive permissions for %i before the evening backup
+
+[Timer]
+OnCalendar=*-*-* 16:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

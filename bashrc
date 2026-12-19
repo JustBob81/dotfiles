@@ -145,3 +145,7 @@ if [ -r "$HOME/.fzf.bash" ]; then
 elif [ -r /usr/share/doc/fzf/examples/key-bindings.bash ]; then
   source /usr/share/doc/fzf/examples/key-bindings.bash
 fi
+
+if [ -x /opt/IDriveForLinux/bin/idrive ]; then
+    alias idrive='/opt/IDriveForLinux/bin/idrive'
+fi

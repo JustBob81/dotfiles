@@ -109,14 +109,31 @@ Firefox, confirm it under `about:policies`, then sign in and complete MFA by han
 LastPass extension versions follow Mozilla Add-ons updates; credentials are not
 managed by Ansible. The same flag is available through the Focal `ansible/run`.
 
-IDrive package installation is separately opt-in:
+IDrive package installation is separately opt-in on both Focal and Resolute:
 
 ```sh
+# Current Ubuntu Focal laptop
+./ansible/run --check --provision-idrive
+./ansible/run --apply --provision-idrive
+
+# Ubuntu Resolute profile
 ./ansible/run-resolute --check --provision-idrive
 ./ansible/run-resolute --apply --provision-idrive
 ```
 
-This installs the checksum-pinned official desktop Debian package only. Account
+Both profiles first run `./tooling/idrive-policy --validate` to catch conflicts
+between the [backup policy](../config/idrive-backup-policy.json) and ACL settings.
+Run `./tooling/idrive-policy --check` after manual setup and the first backup.
+Fresh installs use the checksum-pinned desktop package. The role preserves
+existing reviewed versions, installs ACL utilities and creates a missing login
+entry. It respects existing startup files. The credential archive timer is
+opt-in through `enable_authinfo_snapshot`. Applying false stops the managed
+timer and removes its enablement link while preserving the Dotbot unit and
+existing archives.
+After Dotbot links the ACL templates, provisioning in a desktop session enables
+the daily user timers for `config/idrive-acl-roots.json`. Resolute full-recreation
+includes this step. Check `systemctl --user list-timers 'idrive-acl*'` and select
+`~/IDriveACLs` separately in the IDrive client on each machine. Account
 sign-in/MFA, encryption-key handling, backup-set selection, exclusions, and
 schedule remain manual; inspect IDrive's default backup set before allowing a
 scheduled run. See [`../docs/idrive-backups.md`](../docs/idrive-backups.md).
@@ -208,6 +225,24 @@ successful run's evidence is at
 `~/.emacs.d/var/vm-resolute-*` (override the parent with
 `DOTFILES_VM_EVIDENCE_ROOT`). This is a Server cloud image test; it does not
 validate the Desktop installer or laptop hardware.
+
+To exercise just the IDrive role on an initially clean guest, initialize
+the installer submodules and run:
+
+```sh
+git submodule update --init --recursive -- dotbot dotbot-snap dotbot-sudo
+DOTFILES_VM_SCOPE=idrive systemd-inhibit --what=sleep:idle --mode=block \
+  --why="Resolute provisioning replay" ./ansible/vm-resolute/run
+```
+
+This runs the seed installer twice, previews the role, installs the client,
+modifies the guest startup entry to test preservation and requires a repeat
+apply with zero changes. It also tests the guest ACL service and disposable
+permission fixtures. Leave the guest signed out. For a retry, set
+`DOTFILES_VM_BASE_IMAGE` to an absolute path to a previous unmodified
+cloud image. The runner checks it against a fresh signed checksum list
+and always creates a new disk. Keep the evidence directory private because
+it contains an ephemeral SSH key and a virtual disk.
 
 For the interactive Desktop installation path, run
 `./ansible/vm-desktop-resolute/run`. It verifies Canonical's signed 26.04.1 ISO,

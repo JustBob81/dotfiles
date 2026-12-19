@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Create one complete archive without publishing partial or failed captures.
+set -euo pipefail
+umask 077
+unset TAR_OPTIONS
+case "${1:-}" in
+  --probe) name=permission-test ;;
+  --authinfo) name=encrypted-authinfo ;;
+  *) echo 'Usage: idrive-snapshot --probe | --authinfo' >&2; exit 2 ;;
+esac
+[[ $# == 1 ]] || exit 2
+tools=$(dirname "$(realpath "$0")")
+cd "$HOME"
+out=Documents/IDriveSnapshots
+[[ -d Documents && ! -L Documents ]] || { echo 'Expected a local Documents directory' >&2; exit 1; }
+if [[ ! -e $out ]]; then mkdir -m 700 "$out"; fi
+[[ -d $out && ! -L $out && -O $out && $(stat -c %a "$out") == 700 ]] ||
+  { echo 'Expected a private snapshot directory' >&2; exit 1; }
+dest=$out/$name.tar.gz
+[[ ! -L $dest && ( ! -e $dest || ( -f $dest && -O $dest ) ) ]] || exit 1
+work=$(mktemp -d .idrive-stage.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+[[ $(stat -c %d "$work") == "$(stat -c %d "$out")" ]] ||
+  { echo 'Staging and destination must share a filesystem' >&2; exit 1; }
+if [[ $1 == --probe ]]; then
+  root=$work
+  item=sample
+  mkdir "$work/sample"
+  printf 'IDrive permission test\n' > "$work/sample/item"
+  ln -s item "$work/sample/link"
+else
+  root=.
+  item=.authinfo.gpg
+  python3 "$tools/idrive_credentials.py"
+fi
+tar --acls --xattrs --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime -czf "$work/archive" -C "$root" "$item"
+tar --acls --xattrs -dzf "$work/archive" -C "$root"
+if [[ -f $dest && $(stat -c %h:%a "$dest") == 1:600 ]] && cmp -s "$work/archive" "$dest"; then
+  # The audit uses mtime as the last successful verification, even for unchanged input.
+  touch -c -- "$dest"
+  exit 0
+fi
+mv -T "$work/archive" "$dest"

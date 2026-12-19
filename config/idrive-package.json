@@ -1,0 +1,7 @@
+{
+  "version": "1.16.0",
+  "package_name": "idriveforlinux",
+  "architecture": "amd64",
+  "deb_url": "https://www.idrivedownloads.com/downloads/linux/linux-desktop/IDriveForLinux.deb?ctag=07192025",
+  "sha256": "cd510740e31b9ded72db73a2bb9b138dd7115b072f7d65e6a23fd0b7a73d7b89"
+}

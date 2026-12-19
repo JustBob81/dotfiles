@@ -8,13 +8,15 @@ install_packages=false
 provision_tools=false
 provision_emacs=false
 provision_lastpass=false
+provision_idrive=false
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --install-packages) install_packages=true ;;
         --provision-tools) provision_tools=true ;;
         --provision-emacs) provision_emacs=true ;;
         --provision-lastpass) provision_lastpass=true ;;
-        *) printf 'Unexpected argument. Usage: %s [--check|--apply|--syntax-check] [--install-packages] [--provision-tools] [--provision-emacs] [--provision-lastpass]\n' "$0" >&2; exit 2 ;;
+        --provision-idrive) provision_idrive=true ;;
+        *) printf 'Unexpected argument. Usage: %s [--check|--apply|--syntax-check] [--install-packages] [--provision-tools] [--provision-emacs] [--provision-lastpass] [--provision-idrive]\n' "$0" >&2; exit 2 ;;
     esac
     shift
 done
@@ -32,4 +34,4 @@ case "$mode" in
     *) printf 'Unknown mode: %s\n' "$mode" >&2; exit 2 ;;
 esac
 exec "$playbook" -i "$base/inventories/local.yml" "$base/laptop.yml" \
-    "${args[@]}" --extra-vars "{\"laptop_manage_packages\":$install_packages,\"laptop_manage_shared_tools\":$provision_tools,\"laptop_manage_emacs\":$provision_emacs,\"laptop_manage_mise\":$provision_emacs,\"laptop_manage_lastpass_extension\":$provision_lastpass}"
+    "${args[@]}" --extra-vars "{\"laptop_manage_packages\":$install_packages,\"laptop_manage_shared_tools\":$provision_tools,\"laptop_manage_emacs\":$provision_emacs,\"laptop_manage_mise\":$provision_emacs,\"laptop_manage_lastpass_extension\":$provision_lastpass,\"laptop_manage_idrive\":$provision_idrive}"

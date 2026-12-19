@@ -164,7 +164,10 @@ is only for testing and is not a capacity reference for the laptop.
    same apply and confirm it converges with `changed=0 failed=0` and that the
    post-playbook tooling reports no unexpected changes or failures. MongoDB, Google Cloud,
    and Albert are separate opt-ins; only add their flags if still wanted.
-   Complete IDrive and other account sign-ins manually.
+   Confirm a single IDrive entry under Startup Applications and check
+   `type idrive` in a new Zsh session after installation. Complete IDrive
+   and other account sign-ins manually. Keep the optional credential timer
+   disabled until its policy and encrypted input are reviewed.
 6. Run `./update-check`, review the proposed updates, and use `./upgrade` when
    ready. Restore personal files from verified backups only after checking the
    destination and available space. Recreate WaterRA from its source and
@@ -172,9 +175,18 @@ is only for testing and is not a capacity reference for the laptop.
 7. Configure the Resolute IDrive client as documented in
    [`idrive-backups.md`](idrive-backups.md). Keep the old IDrive device/backup
    until the new client completes a backup and representative current and
-   historical files have been restored and checked. The legacy health checker
-   is not yet validated for the desktop client; use the client and web status
-   until its log format and checker have been verified.
+   historical files have been restored and checked.
+8. Check `systemctl --user list-timers 'idrive-acl*'` against
+   `config/idrive-acl-roots.json`. If setup ran without a user session or
+   Dotbot links, repeat `./ansible/run-resolute --check --provision-idrive`
+   and its reviewed apply in the desktop session. Restore old manifests into
+   separate private staging. After recovering data, generate fresh snapshots
+   and select `~/IDriveACLs` in Backup → Modify. Confirm the new manifests
+   appear in Online Restore. Run `./tooling/idrive-policy --check` after the
+   first online backup and review any discrepancies and manual reminders.
+   Follow [scheduled capture](idrive-backups.md#scheduled-capture).
+   Compare `idrive-backup-health` with the desktop and web job results.
+   The signed-out 1.16.0 VM test did not verify authenticated job summaries.
 
 ## Validation record
 

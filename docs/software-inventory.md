@@ -15,6 +15,25 @@ project dependency. Hardware drivers, services, project virtual environments,
 IDrive restore testing, and all files under `~/mywd` still need separate review.
 No software was installed or removed during this inventory.
 
+## Focal follow-up on 2026-12-16
+
+The read-only commands `./bootstrap-tools`, `./bootstrap-node-tools`,
+`./bootstrap-r-tools` and `./bootstrap-ruby-tools --check` reported no
+changes. `./bootstrap-developer-tools --check --developer --validation`
+proposed ast-grep and watchexec. Resolute full-recreation already selects
+those groups. The December APT history showed IDrive dependencies including
+Redis, Nautilus integration, xdotool and Python utilities. Let the IDrive
+package resolve these for the target distribution.
+
+Review of user executables, startup entries, user units and desktop launchers
+found the separate key-export helper, IDrive startup entry and generated
+Wine and Chrome associations. The first two are now covered. Recreate
+generated associations through their applications. The old standalone
+`~/test.sh` has no established role in provisioning. See the
+[configuration audit](config-recovery.md) for browser and desktop decisions.
+This comparison covers the inspected areas. It cannot establish that every
+historical customization on the laptop is reproducible.
+
 <a id="declarative-tooling-that-currently-converges"></a>
 
 ## Declarative tooling status at inventory
@@ -90,13 +109,11 @@ require reviewing the release and changing the manifest; they do not happen
 automatically. Older versioned application directories are retained so an
 update does not delete the previous binary.
 
-IDrive 2.30 is configured on the current laptop; a backup/restore sample was
-verified earlier. Credentials, encryption keys, client configuration, and
-backup data stay out of Git. Dotfiles links a local freshness checker and
-optional user timer for the current client's observed logs, and an opt-in Ansible
-installer for the checksum-pinned official desktop Debian package. Account setup,
-backup selection, client log validation, and restore checks remain. See
-[IDrive backup setup](idrive-backups.md).
+Focal uses IDrive Desktop 1.15.0. Fresh installs use the shared reviewed
+package manifest. Dotbot and Ansible manage desktop startup, permission
+snapshots and local backup freshness checks. Account setup, upload schedule,
+selection and exclusions remain interactive. Verify the desktop job format
+and restore a sample after migrating. See [IDrive backup setup](idrive-backups.md).
 
 ## Data-bearing service follow-up (2026-11-28)
 

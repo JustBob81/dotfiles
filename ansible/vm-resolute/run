@@ -9,6 +9,11 @@ base="$evidence_root/vm-resolute-$stamp"
 image_name=ubuntu-26.04-server-cloudimg-amd64.img
 image_url=https://cloud-images.ubuntu.com/releases/resolute/release
 port=22426
+scope=${DOTFILES_VM_SCOPE:-baseline}
+case "$scope" in
+    baseline|idrive) ;;
+    *) echo 'Expected DOTFILES_VM_SCOPE=baseline or idrive' >&2; exit 2 ;;
+esac
 
 for program in qemu-system-x86_64 qemu-img genisoimage ssh scp ssh-keygen timeout gpgv curl; do
     command -v "$program" >/dev/null || { printf 'Missing command: %s\n' "$program" >&2; exit 1; }
@@ -48,14 +53,18 @@ mv SHA256SUMS.gpg.part SHA256SUMS.gpg
 gpgv --keyring /usr/share/keyrings/ubuntu-cloudimage-keyring.gpg SHA256SUMS.gpg SHA256SUMS
 expected=$(awk -v name="$image_name" '($2 == name || $2 == "*" name) {print $1}' SHA256SUMS)
 [[ "$expected" =~ ^[[:xdigit:]]{64}$ ]] || { printf 'No signed checksum entry for %s.\n' "$image_name" >&2; exit 1; }
-curl --fail --location --retry 4 --retry-connrefused --connect-timeout 20 --max-time 900 \
+if [[ -n ${DOTFILES_VM_BASE_IMAGE:-} ]]; then
+    cp --reflink=auto -- "$DOTFILES_VM_BASE_IMAGE" "$image_name.part"
+else
+    curl --fail --location --retry 4 --retry-connrefused --connect-timeout 20 --max-time 900 \
     "$image_url/$image_name" -o "$image_name.part"
+fi
 printf '%s  %s\n' "$expected" "$image_name.part" | sha256sum --check --status
 mv "$image_name.part" "$image_name"
 
 # Capture tracked plus non-ignored worktree files without copying Git metadata,
 # virtual environments, or ignored local data into the test guest.
-python3 - "$repo" "$base/dotfiles-snapshot.tar.gz" <<'PY'
+python3 - "$repo" "$base/dotfiles-snapshot.tar.gz" "$scope" <<'PY'
 from pathlib import Path
 import subprocess
 import sys
@@ -83,6 +92,15 @@ paths = set()
 for item in tracked + untracked:
     if item and not (set(Path(item).parts) & excluded):
         paths.add(item)
+if sys.argv[3] == 'idrive':
+    for module in ('dotbot', 'dotbot-snap', 'dotbot-sudo'):
+        module_root = root / module
+        files = subprocess.check_output(
+            ['git', '-C', str(module_root), 'ls-files', '--recurse-submodules', '-z']
+        ).decode().split('\0')
+        if not (module_root / '.git').exists() or not any(files):
+            raise SystemExit('Initialize Dotbot submodules before the IDrive replay')
+        paths.update(module + '/' + name for name in files if name)
 with tarfile.open(destination, 'w:gz') as archive:
     for relative in sorted(paths):
         source = root / relative
@@ -127,7 +145,7 @@ genisoimage -quiet -output "$base/seed.iso" -volid cidata -joliet -rock user-dat
 date -u > run-started
 
 ssh_args=(-i "$base/id_ed25519" -p "$port" -o "IdentitiesOnly=yes" -o "ForwardAgent=no" \
-    -o "BatchMode=yes" -o "ConnectTimeout=5" -o "StrictHostKeyChecking=accept-new" \
+    -o "ServerAliveInterval=20" -o "ServerAliveCountMax=3" -o "BatchMode=yes" -o "ConnectTimeout=5" -o "StrictHostKeyChecking=accept-new" \
     -o "UserKnownHostsFile=$base/known_hosts")
 # shellcheck disable=SC2029
 ssh_guest() { ssh "${ssh_args[@]}" vmtest@127.0.0.1 "$@"; }
@@ -180,14 +198,14 @@ for ((i=0; i<150; i++)); do
     sleep 2
 done
 [[ "$ready" == true ]] || { printf '%s\n' 'Guest SSH did not become ready; inspect console.log.' >&2; exit 1; }
-ssh_guest 'cloud-init status --wait'
+timeout 600 ssh "${ssh_args[@]}" vmtest@127.0.0.1 'cloud-init status --wait'
 scp -i "$base/id_ed25519" -P "$port" -o IdentitiesOnly=yes -o ForwardAgent=no \
     -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$base/known_hosts" \
     "$base/dotfiles-snapshot.tar.gz" "$base/dotfiles-snapshot.sha256" \
     "$script_dir/provision-guest.sh" vmtest@127.0.0.1:/tmp/
 
 set +e
-timeout --foreground 5400 ssh "${ssh_args[@]}" vmtest@127.0.0.1 'bash /tmp/provision-guest.sh' 2>&1 | tee "$base/replay.log"
+timeout --foreground 5400 ssh "${ssh_args[@]}" vmtest@127.0.0.1 "bash /tmp/provision-guest.sh $scope" 2>&1 | tee "$base/replay.log"
 result=${PIPESTATUS[0]}
 set -e
 if ssh "${ssh_args[@]}" vmtest@127.0.0.1 'tar -C "$HOME/vm-results" -czf - .' > guest-results.tar.gz 2> collection-error.log; then

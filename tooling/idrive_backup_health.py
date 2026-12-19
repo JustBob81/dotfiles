@@ -1,119 +1,83 @@
 #!/usr/bin/env python3
-"""Report whether the latest IDrive online backup is recent and successful.
-
-IDrive's Linux client stores backup log entries using names of the form
-<epoch>_<status>_<kind> under Backup/DefaultBackupSet/LOGS. This checks those
-local outcome markers; it does not verify remote file contents or restoreability.
-"""
-
+"""Check IDrive desktop's latest default online job without reading credentials."""
 import argparse
-import datetime
+import json
+import math
 import os
 from pathlib import Path
-import re
+import pwd
 import sys
+import time
+
+PROFILES = Path("/opt/IDriveForLinux/idriveIt/user_profile")
 
 
-LOG_NAME = re.compile(
-    r"^(?P<epoch>\d+)_(?P<status>Success\*?|Failure|Aborted|Running)_(?P<kind>[^/]+)$"
-)
+def online_sets(home, legacy_root=None):
+    """Use the migrated desktop layout exclusively once present."""
+    current = home / ".config/idrive"
+    if current.exists() or current.is_symlink():
+        # The 1.16 installer moves per-user state out of /opt. Do not let
+        # an old summary mask missing or ambiguous evidence after migration.
+        return list(current.glob("**/Backup/DefaultBackupSet"))
+    if legacy_root is None:
+        legacy_root = PROFILES / pwd.getpwuid(os.getuid()).pw_name
+    return list(legacy_root.glob("*/Backup/DefaultBackupSet"))
 
 
-def find_log_directories(root):
-    if not root.is_dir():
-        return []
-    matches = []
-    for candidate in root.rglob("LOGS"):
-        if (candidate.is_dir() and candidate.parent.name == "DefaultBackupSet"
-                and candidate.parent.parent.name == "Backup"):
-            matches.append(candidate)
-    return sorted(matches)
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key")
+        result[key] = value
+    return result
 
 
-def read_runs(log_dir):
-    runs = []
-    for entry in log_dir.iterdir():
-        match = LOG_NAME.match(entry.name)
-        if not match or not entry.is_file():
-            continue
-        try:
-            stamp = int(match.group("epoch"))
-        except ValueError:
-            continue
-        runs.append((stamp, match.group("status"), match.group("kind")))
-    return sorted(runs)
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
 
 
-def format_time(stamp):
-    return datetime.datetime.fromtimestamp(
-        stamp, datetime.timezone.utc
-    ).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def freshness(folder, policy, now):
+    job = read(folder / "jobSummary.json")
+    require(isinstance(job, dict) and isinstance(job.get("status"), str), "unknown job format")
+    if job["status"] != "Success":
+        return ["latest online job did not report Success"], ""
+    failed = job.get("failed_count")
+    end = job.get("end_time")
+    require(type(failed) is int and failed >= 0 and type(end) is int and 0 < end <= now,
+            "invalid job summary")
+    issues = []
+    if failed:
+        issues.append(f"{failed} failed files")
+    if now - end > policy["maximum_backup_age_hours"] * 3600:
+        issues.append("online backup overdue")
+    return issues, f"online job reported Success {(now-end)/3600:.1f} hours ago, {failed} failed files"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--logs-dir", type=Path,
-        help="IDrive online backup LOGS directory (otherwise discover the default profile)",
-    )
-    parser.add_argument(
-        "--max-age-hours", type=float,
-        default=os.environ.get("IDRIVE_BACKUP_MAX_AGE_HOURS", "72"),
-        help="maximum age of the last successful backup (default: 72; or IDRIVE_BACKUP_MAX_AGE_HOURS)",
-    )
-    parser.add_argument(
-        "--notify", action="store_true",
-        help="send a desktop notification when the backup needs attention",
-    )
+    parser.add_argument("--max-age-hours", type=float,
+                        default=os.environ.get("IDRIVE_BACKUP_MAX_AGE_HOURS", "72"))
+    parser.add_argument("--notify", action="store_true")
     args = parser.parse_args()
-    if args.max_age_hours <= 0:
-        parser.error("--max-age-hours must be greater than zero")
-
-    if args.logs_dir:
-        log_dirs = [args.logs_dir.expanduser()]
-    else:
-        profile_root = Path.home() / "idrive" / "idriveIt" / "user_profile"
-        log_dirs = find_log_directories(profile_root)
-
-    if len(log_dirs) != 1:
-        message = ("IDrive backup health: expected one online backup log directory, "
-                   "found {}. Supply --logs-dir explicitly.".format(len(log_dirs)))
-        return report(message, args.notify, 1)
-
-    log_dir = log_dirs[0]
-    if not log_dir.is_dir():
-        return report("IDrive backup health: log directory is missing.", args.notify, 1)
-
-    runs = read_runs(log_dir)
-    if not runs:
-        return report("IDrive backup health: no recognized online backup results found.",
+    if not math.isfinite(args.max_age_hours) or args.max_age_hours <= 0:
+        parser.error("expected a positive, finite maximum age")
+    try:
+        jobs = online_sets(Path.home())
+        require(len(jobs) == 1, "expected one desktop profile")
+        issues, detail = freshness(jobs[0], {"maximum_backup_age_hours": args.max_age_hours},
+                                   time.time())
+    except (OSError, ValueError, KeyError):
+        return report("Cannot verify the IDrive desktop online job. Check the profile and logs.",
                       args.notify, 1)
-
-    latest = max(runs, key=lambda run: run[0])
-    successes = [run for run in runs if run[1].startswith("Success")]
-    now = datetime.datetime.now(datetime.timezone.utc).timestamp()
-    last_success = max(successes, key=lambda run: run[0]) if successes else None
-    age = (now - last_success[0]) / 3600 if last_success else None
-    latest_label = "{} {} ({})".format(latest[1], format_time(latest[0]), latest[2])
-
-    if latest[1] not in ("Success", "Success*"):
-        last_success_text = (format_time(last_success[0]) if last_success else "none recorded")
-        message = "IDrive backup needs attention: latest run {}; last success {}.".format(
-            latest_label, last_success_text)
-        return report(message, args.notify, 1)
-
-    if age is None:
-        return report("IDrive backup health: no successful online backup result found.",
-                      args.notify, 1)
-    if age > args.max_age_hours:
-        message = ("IDrive backup is stale: last success {} ({:.1f} hours ago; "
-                   "limit {:.1f} hours).".format(
-                       format_time(last_success[0]), age, args.max_age_hours))
-        return report(message, args.notify, 1)
-
-    message = ("IDrive backup is recent: latest run {}; last success {:.1f} hours ago "
-               "(limit {:.1f} hours).".format(latest_label, age, args.max_age_hours))
-    print(message)
+    if issues:
+        return report(", ".join(issues), args.notify, 1)
+    print(detail)
     return 0
 
 

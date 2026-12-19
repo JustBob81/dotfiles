@@ -11,6 +11,8 @@ owns the current migration readiness checklist; the
 evidence. The old Focal repair steps below are historical, not an instruction
 to repeat completed repair work.
 
+See the [desktop configuration audit](config-recovery.md) and [IDrive recovery checklist](idrive-backups.md#selection-review) before reinstalling.
+
 <a id="step-1-make-configuration-changes-reviewable"></a>
 
 ## Historical step 1: make configuration changes reviewable

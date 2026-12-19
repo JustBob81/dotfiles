@@ -67,3 +67,5 @@
       tags: [emacs_tools]
     - role: firefox_extensions
       tags: [firefox_extensions]
+    - role: idrive_tools
+      tags: [idrive_tools]

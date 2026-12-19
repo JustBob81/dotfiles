@@ -53,9 +53,37 @@ from the ciphertext; use a public-key recipient if you want key-based decryption
 and multi-recipient recovery.
 
 Back up the encrypted `~/.authinfo.gpg` ciphertext (for example, through the
-reviewed IDrive backup set) and test restoring it. Keep key recovery material and
-its passphrase separate from that ciphertext; losing the only decryption key
-makes the file unrecoverable.
+reviewed IDrive backup set) and test restoring it. The reviewed cloud copy
+of `~/key-recovery/` holds independently encrypted GPG archives and checksums.
+Keep the archive passphrase in LastPass. Verify access to the vault and MFA
+from another device without relying on this laptop or the encrypted files.
+Keep a separate offline recovery copy and test it before retiring Focal.
+Never include unencrypted key exports or the archive passphrase in IDrive.
+
+## Create a portable recovery archive
+
+After Dotbot links the commands, use `~/.local/bin/prepare-gpg-migration-backup`
+from a terminal as the desktop user. The older standalone home script is
+outside repository management. Prefer the linked command. It asks for the
+full primary fingerprint, requires a matching revocation certificate and
+tests both signing and decryption of the existing encrypted authinfo file.
+No Ansible play or timer exports keys.
+
+The helper stages plaintext only under the tmpfs runtime directory, tests
+the recovered secret key in an isolated GPG home and publishes encrypted
+output in `~/key-recovery`. Keep the archive passphrase in a separate vault.
+Copy each new archive with its matching checksum file to the offline USB.
+From the destination directory, run `sha256sum --check ./ARCHIVE.gpg.sha256`
+with the new sidecar name. Compare the digest against a separate trusted
+copy and test recovery before relying on it.
+
+Older sidecars contain obsolete temporary paths. Leave those pairs intact.
+Use the verified relative `SHA256SUMS` file on the December 16 USB or the
+policy checker for those pairs. A digest alone cannot prove key usability.
+
+Run `bash tests/test_gpg_backup.sh` in a session with a working GPG agent
+and writable tmpfs. It creates its own short-lived identity and encrypted
+fixture. The offline Hatch suite stays independent of GPG agent access.
 
 ## SSH keys
 
@@ -105,3 +133,41 @@ These secret-transfer steps have not yet been rehearsed on a fresh laptop. The
 Resolute VM verified LastPass extension installation/use and Emacs/Codex
 provisioning, but did not restore the user's GPG key, authinfo file, or long-lived
 SSH identities.
+
+### Offline USB verification, 2026-12-16
+
+Focal, base `8019050dd74bfd98c874ee37e67e6c830a4eeb16` with working tree
+changes. The former 4 GB Lubuntu installer became a dedicated GPT/ext4
+volume labeled `RECOVERY`. The separate Ubuntu installer was unchanged.
+The one-time command was `/usr/bin/python3 /tmp/tmp.sTuoElqyRq/usb.py format`.
+This was destructive setup for that device only. Do not rerun it to verify
+or refresh backups.
+
+After unmounting and remounting, both encrypted archives matched their
+sources byte for byte. The private directory was 0700 and files were 0600.
+Inside `key-recovery/`, `sha256sum --check --status SHA256SUMS` passed using
+relative filenames. The volume was unmounted and checked with
+`lsblk -e7 -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT`. This entry is the sanitized
+evidence. The archives are encrypted individually. No passphrase, archive
+contents or key material is stored in this guide. Refresh the offline copy after changing keys.
+
+### Offline credential rehearsal, 2026-12-16
+
+Focal base `8019050dd74bfd98c874ee37e67e6c830a4eeb16` with working tree
+changes. This entry is the sanitized record of a one-time test. Device names
+and the temporary script path below are historical. Check the device identity
+again before any future mount.
+
+- `udisksctl mount -b /dev/sdb1 --options ro` mounted RECOVERY. Both encrypted
+  archives matched the portable SHA-256 list and local copies.
+- `cmp ~/.authinfo.gpg ~/idrive-restore-test/.authinfo.gpg` passed.
+- `/usr/bin/python3 /tmp/tmp.WKYES9wPrs/rehearse.py` decrypted the December 13
+  archive, verified the four expected members and imported the secret key
+  into an empty temporary GnuPG home on tmpfs. Primary and subkey fingerprints
+  matched the archived public key and a copy of the local public keyring.
+  Corresponding keygrips existed locally. GPG reported successful decryption
+  of the restored credential file to `/dev/null`. The temporary agent stopped
+  and the temporary home was removed.
+- `udisksctl unmount -b /dev/sdb1` succeeded. The December 7 archive was
+  checksum-verified only. Signing, ownertrust import, revocation and a
+  Resolute desktop rehearsal were outside this test.

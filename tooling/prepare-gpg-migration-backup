@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Create and test a passphrase-encrypted migration backup of one GPG identity.
+# Secret-key exports are staged only in XDG_RUNTIME_DIR (required to be tmpfs).
+set -Eeuo pipefail
+unset TAR_OPTIONS
+umask 077
+
+usage() {
+    printf 'Usage: %s [FULL_PRIMARY_FINGERPRINT]\n' "${0##*/}" >&2
+}
+
+if (( $# > 1 )); then
+    usage
+    exit 2
+fi
+
+if (( $# == 1 )); then
+    key_fpr=${1//[[:space:]]/}
+else
+    read -r -p 'Full primary-key fingerprint: ' key_fpr
+    key_fpr=${key_fpr//[[:space:]]/}
+fi
+if [[ ! "$key_fpr" =~ ^[[:xdigit:]]{32,64}$ ]] || (( ${#key_fpr} % 2 != 0 )); then
+    printf 'Expected a full hexadecimal primary-key fingerprint.\n' >&2
+    exit 2
+fi
+key_fpr=${key_fpr^^}
+
+if [[ -z "${XDG_RUNTIME_DIR:-}" || ! -d "$XDG_RUNTIME_DIR" ]]; then
+    printf 'XDG_RUNTIME_DIR is unavailable; no key material was exported.\n' >&2
+    exit 1
+fi
+runtime_fs=$(findmnt --noheadings --output FSTYPE --target "$XDG_RUNTIME_DIR") || {
+    printf 'Could not identify the XDG runtime filesystem.\n' >&2
+    exit 1
+}
+if [[ "$runtime_fs" != tmpfs ]]; then
+    printf 'XDG_RUNTIME_DIR is %s, not tmpfs; stopping before exporting the key.\n' "$runtime_fs" >&2
+    exit 1
+fi
+
+if ! gpg --with-colons --list-secret-keys "$key_fpr" 2>/dev/null |
+    awk -F: -v fpr="$key_fpr" 'toupper($1) == "FPR" && !seen++ && toupper($10) == fpr { found=1 } END { exit !found }'; then
+    printf 'That fingerprint does not identify a secret key in this GPG home.\n' >&2
+    exit 1
+fi
+
+revocation=$(find "${GNUPGHOME:-$HOME/.gnupg}/openpgp-revocs.d" -maxdepth 1 -type f \
+    -iname "${key_fpr}.rev" -print -quit 2>/dev/null || true)
+if [[ -z "$revocation" ]]; then
+    printf 'No matching revocation certificate was found; no key material was exported.\n' >&2
+    exit 1
+fi
+if [[ ! -s "$HOME/.authinfo.gpg" ]]; then
+    printf 'Missing ~/.authinfo.gpg; refusing to create an untested migration bundle.\n' >&2
+    exit 1
+fi
+
+if [[ -t 0 ]]; then
+    GPG_TTY=$(tty)
+    export GPG_TTY
+fi
+
+backup_dir="$HOME/key-recovery"
+if [[ ! -e "$backup_dir" ]]; then
+    mkdir -m 0700 -- "$backup_dir"
+fi
+if [[ -L "$backup_dir" || ! -d "$backup_dir" || ! -O "$backup_dir" ||
+      $(stat -c %a "$backup_dir") != 700 || "$backup_dir" -ef "$HOME/.dotfiles" ]]; then
+    printf 'Expected a private user-owned recovery directory (0700).\n' >&2
+    exit 1
+fi
+
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+archive="$backup_dir/gpg-key-backup-${stamp}.tar.gz.gpg"
+checksum="$archive.sha256"
+if [[ -e "$archive" || -e "$checksum" ]]; then
+    printf 'Refusing to overwrite an existing backup: %s\n' "$archive" >&2
+    exit 1
+fi
+
+tmpdir=$(mktemp -d "$XDG_RUNTIME_DIR/gpg-key-migration.XXXXXX")
+cleanup() {
+    if [[ -d "$tmpdir/test-home" ]]; then
+        gpgconf --homedir "$tmpdir/test-home" --kill gpg-agent || true
+    fi
+    rm -rf -- "$tmpdir"
+    if [[ -n ${staging:-} ]]; then
+        rm -rf -- "$staging"
+    fi
+}
+staging=
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+staging=$(mktemp -d "$HOME/.gpg-archive.XXXXXXXX")
+name=${archive##*/}
+
+printf 'Exporting public and secret key material to temporary RAM storage...\n'
+gpg --armor --export "$key_fpr" > "$tmpdir/public.asc"
+gpg --armor --export-secret-keys "$key_fpr" > "$tmpdir/secret.asc"
+gpg --export-ownertrust > "$tmpdir/ownertrust.txt"
+cp -- "$revocation" "$tmpdir/revocation.rev"
+
+printf 'Encrypting the archive. Enter a new recovery passphrase when GPG prompts...\n'
+tar -C "$tmpdir" -czf - public.asc secret.asc ownertrust.txt revocation.rev |
+    gpg --symmetric --cipher-algo AES256 --output "$staging/$name"
+
+printf 'Decrypting the archive into temporary RAM storage for verification...\n'
+mkdir -m 0700 "$tmpdir/restore" "$tmpdir/test-home"
+gpg --quiet --decrypt "$staging/$name" |
+    tar -xzf - -C "$tmpdir/restore"
+for member in public.asc secret.asc ownertrust.txt revocation.rev; do
+    [[ -s "$tmpdir/restore/$member" ]] || {
+        printf 'Archive verification failed: missing %s.\n' "$member" >&2
+        exit 1
+    }
+done
+
+printf 'Testing the recovered key can sign and decrypt ~/.authinfo.gpg...\n'
+gpg --homedir "$tmpdir/test-home" --quiet --import "$tmpdir/restore/secret.asc" >/dev/null
+printf 'GPG migration test\n' |
+    gpg --homedir "$tmpdir/test-home" --local-user "$key_fpr" --clearsign >/dev/null
+gpg --homedir "$tmpdir/test-home" --quiet --status-fd 3 --decrypt "$HOME/.authinfo.gpg" \
+    3>"$tmpdir/status" >/dev/null
+grep -Fq "[GNUPG:] DECRYPTION_KEY " "$tmpdir/status"
+
+# Generate a relative checksum and publish without replacing a concurrent backup.
+(
+    cd "$staging"
+    sha256sum "$name" > "$name.sha256"
+    sha256sum --check --status "$name.sha256"
+)
+ln -T -- "$staging/$name" "$archive"
+ln -T -- "$staging/$name.sha256" "$checksum"
+printf 'Verified encrypted backup and portable checksum saved in ~/key-recovery.\n'
+printf 'Keep the passphrase separate and refresh the offline recovery copy.\n'
