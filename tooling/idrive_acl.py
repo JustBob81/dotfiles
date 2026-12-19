@@ -57,6 +57,7 @@ def capture(root):
         lines.insert(3, b"# type: " + types.pop(lines[0]))
         blocks.append(b"\n".join(lines))
     require(not types, "Incomplete snapshot")
+    blocks[0] += b"\n# entries: " + str(len(blocks)).encode()
     data = b"\n\n".join(blocks) + b"\n\n"
     records(data, root.name)
     return data
@@ -67,8 +68,13 @@ def records(data, root):
     require(data.endswith(b"\n\n"), "Truncated ACL manifest")
     entries = {}
     base = os.fsencode(root)
-    for block in data[:-2].split(b"\n\n"):
+    blocks = data[:-2].split(b"\n\n")
+    for index, block in enumerate(blocks):
         lines = block.split(b"\n")
+        if index == 0:
+            require(lines[0] == b"# file: " + base and
+                    lines.pop() == b"# entries: " + str(len(blocks)).encode(),
+                    "Wrong root, incomplete or legacy manifest. Recapture before migration.")
         require(len(lines) >= 7 and lines[0].startswith(b"# file: ") and
                 re.fullmatch(rb"# owner: [0-9]+", lines[1]) and
                 re.fullmatch(rb"# group: [0-9]+", lines[2]) and
@@ -136,7 +142,7 @@ def recover(root, manifest, digest, apply):
     require(all(actual[k][:2] == expected[k][:2] for k in actual),
             "Owner or group mismatch. Review numeric identities before migration.")
     require(all(actual[k][2] == expected[k][2] for k in actual), "Entry type mismatch")
-    data = re.sub(rb"^# type: (directory|file)\n", b"", data, flags=re.M)
+    data = re.sub(rb"^# (?:type: (?:directory|file)|entries: [0-9]+)\n", b"", data, flags=re.M)
     changed = sum(actual[k] != expected[k] for k in actual)
     print(f"{len(actual)} entries, {changed} ACL or mode differences", flush=True)
     command = ["setfacl", "--restore=-"]

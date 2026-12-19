@@ -58,7 +58,8 @@ class PolicyTests(unittest.TestCase):
         for name in self.roots:
             unit = name.replace(" ", r"\x20")
             path = self.home / "IDriveACLs" / (unit + ".acl")
-            path.write_text("fixture")
+            path.write_text(f"# file: {name}\n# owner: 1000\n# group: 1000\n"
+                            "# type: directory\nuser::rwx\ngroup::---\nother::---\n# entries: 1\n\n")
             path.chmod(0o600)
             link = self.links / ("idrive-acl@" + unit + ".timer")
             link.symlink_to(ROOT / "config/systemd/user/idrive-acl@.timer")
@@ -170,6 +171,16 @@ class PolicyTests(unittest.TestCase):
                               ({"end_time": int(time.time()) + 3600}, 2)]:
             self.job.write_text(json.dumps(dict(self.job_data, **changes)))
             self.audit(code)
+
+    def test_manifest_structure(self):
+        path = self.home / "IDriveACLs/scan.acl"
+        original = path.read_text()
+        for invalid in ("fixture", original[:-1], original.replace("scan", "Documents"),
+                        original.replace("entries: 1", "entries: 2"),
+                        original.replace("user::rwx", "user:12345:rwx"),
+                        original.replace("group::---", "group::zzz")):
+            path.write_text(invalid)
+            self.assertIn("invalid, incomplete or legacy ACL manifest for scan", self.audit(1))
 
     def test_stale_missing_and_insecure(self):
         path = self.home / "IDriveACLs/scan.acl"

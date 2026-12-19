@@ -11,6 +11,7 @@ import time
 
 CONFIG = Path(__file__).resolve().parents[1] / "config"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from idrive_acl import records
 from idrive_credentials import encrypted_input
 from idrive_backup_health import freshness, online_sets, read, require
 
@@ -131,6 +132,10 @@ def snapshots(home, roots, now, limit):
         if (info.st_mode & 0o077 or info.st_uid != os.getuid() or not info.st_size
                 or not 0 <= now - info.st_mtime <= limit * 3600):
             issues.append("nonprivate, empty or stale ACL manifest for " + name)
+        try:
+            records(path.read_bytes(), name)
+        except ValueError:
+            issues.append("invalid, incomplete or legacy ACL manifest for " + name)
         link = home / ".config/systemd/user/timers.target.wants" / ("idrive-acl@" + unit + ".timer")
         if not link.is_symlink() or not link.exists() or link.resolve() != CONFIG / "systemd/user/idrive-acl@.timer":
             issues.append("missing timer enablement link for " + name)
