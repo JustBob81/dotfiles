@@ -51,6 +51,32 @@ Failed source lookups fail the workflow, so they cannot be mistaken for a clean
 “up to date” result. The workflow has read-only repository permission; it does
 not create branches, edit manifests, or open PRs.
 
+The monitor supplies its read-only workflow token only to the checker step
+as `RELEASE_MONITOR_GITHUB_TOKEN`. The checker sends it as a Bearer header
+only to HTTPS requests to `api.github.com` (default port); it never forwards
+the header on redirects or sends it to other release providers. Local checks
+remain anonymous unless a read-only token is already supplied in that
+environment variable. Prefer a minimally scoped token from a secure local
+credential store; do not put it in command arguments, files, Git, or logs.
+
+Each lookup makes at most three attempts, with a 12-second socket timeout
+per request. Transient network errors, HTTP 408/429 and selected 5xx errors
+are retried with exponential backoff. GitHub 403 responses are retried
+only when rate-limit evidence is present; ordinary authorization failures
+and other permanent HTTP errors are not retried. Retry-After (seconds or
+HTTP date) and exhausted GitHub quota reset times take precedence over
+backoff. A secondary limit without guidance waits 60 seconds. A requested
+wait over 60 seconds stops the lookup instead of retrying prematurely.
+The workflow has a 15-minute job timeout. Unresolved lookups remain unknown
+and fail the check; error diagnostics omit raw HTTP bodies and headers.
+
+To validate changes without network access, run
+`python tooling/test_release_candidates.py` and
+`python tooling/release_candidates.py --public-only --validate-only`.
+The tests also run through `hatch run test`. To validate actual upstream
+access, manually dispatch the monitor on the branch and inspect the job
+summary for zero failed lookups. Candidates alone do not fail the workflow.
+
 Use this review sequence when candidates appear:
 
 1. Start from an up-to-date `main` and create a focused branch. Run
