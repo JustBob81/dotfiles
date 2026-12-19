@@ -20,6 +20,24 @@ recover=("$tool" recover stage/sample source/permissions.acl --sha256 "$hash")
 reject "$tool" recover stage/sample source/permissions.acl --sha256 invalid --apply
 "${recover[@]}"
 [[ $(stat -c %a stage/sample/private.txt) == 777 ]]
+mv stage/sample/readme.txt stage/saved
+mkdir stage/sample/readme.txt
+reject "${recover[@]}" --apply
+rmdir stage/sample/readme.txt
+mv stage/saved stage/sample/readme.txt
+mkdir source/sample/empty
+"$tool" snapshot source/sample source/typed.acl
+touch stage/sample/empty
+reject "$tool" recover stage/sample source/typed.acl --sha256 "$(sha256sum source/typed.acl | cut -d" " -f1)" --apply
+[[ $(stat -c %a stage/sample/empty) == 600 ]]
+unlink stage/sample/empty
+rmdir source/sample/empty
+for entry in 'user:12345:r--' 'default:group:12345:r--'; do
+    sed "0,/^user::/s/^user::rwx/$entry\\nuser::rwx/" source/permissions.acl > named.acl
+    reject "$tool" recover stage/sample named.acl --sha256 "$(sha256sum named.acl | cut -d' ' -f1)" --apply
+done
+sed '/^# type:/d' source/permissions.acl > legacy.acl
+reject "$tool" recover stage/sample legacy.acl --sha256 "$(sha256sum legacy.acl | cut -d' ' -f1)" --apply
 mv stage/sample/private.txt stage/outside
 reject "${recover[@]}" --apply
 ln -s ../outside stage/sample/private.txt

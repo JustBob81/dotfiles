@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 import sys
@@ -32,7 +33,7 @@ def capture(root):
     require(not root.name.startswith(("-", " ")), "Unsupported root name")
     # Reject entries that could change unrelated files or escape staging.
     pending = [root]
-    count = 0
+    types = {}
     while pending:
         path = pending.pop()
         info = owned(path)
@@ -43,29 +44,62 @@ def capture(root):
         else:
             require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1,
                     "Links and special files are unsupported")
-        count += 1
+        relative = os.fsencode(path.relative_to(root.parent))
+        escaped = relative.replace(b"\\", b"\\\\").replace(b"\n", b"\\012").replace(b"\r", b"\\015")
+        types[b"# file: " + escaped] = b"directory" if stat.S_ISDIR(info.st_mode) else b"file"
     result = subprocess.run(["getfacl", "-RPnE", "--", root.name], cwd=root.parent,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
     require(not result.stderr, "getfacl reported incomplete coverage")
-    require(len(records(result.stdout)) == count, "Incomplete snapshot")
-    return result.stdout
+    blocks = []
+    for block in result.stdout.rstrip(b"\n").split(b"\n\n"):
+        lines = block.split(b"\n")
+        require(lines[0] in types, "Unexpected getfacl path")
+        lines.insert(3, b"# type: " + types.pop(lines[0]))
+        blocks.append(b"\n".join(lines))
+    require(not types, "Incomplete snapshot")
+    data = b"\n\n".join(blocks) + b"\n\n"
+    records(data, root.name)
+    return data
 
 
-def records(data):
+def records(data, root):
+    """Validate a complete typed tree, including access and default ACLs."""
     require(data.endswith(b"\n\n"), "Truncated ACL manifest")
     entries = {}
+    base = os.fsencode(root)
     for block in data[:-2].split(b"\n\n"):
         lines = block.split(b"\n")
-        require(len(lines) >= 6 and lines[0].startswith(b"# file: ") and
-                lines[1].startswith(b"# owner: ") and lines[2].startswith(b"# group: ")
-                and all(not line.startswith(b"#") for line in lines[3:]),
-                "Unexpected manifest format")
-        key = lines[0]
-        name = key[len(b"# file: "):]
-        require(not any(part in (b"", b".", b"..") for part in name.split(b"/")),
+        require(len(lines) >= 7 and lines[0].startswith(b"# file: ") and
+                re.fullmatch(rb"# owner: [0-9]+", lines[1]) and
+                re.fullmatch(rb"# group: [0-9]+", lines[2]) and
+                lines[3] in (b"# type: directory", b"# type: file"),
+                "Expected typed ACL manifest. Recapture older snapshots before migration.")
+        name = lines[0][len(b"# file: "):]
+        require(name.split(b"/")[0] == base and
+                all(part not in (b"", b".", b"..") for part in name.split(b"/")),
                 "Invalid manifest path")
-        require(key not in entries, "Duplicate path")
-        entries[key] = lines[1:]
+        require(name not in entries, "Duplicate path")
+        entries[name] = lines[1:]
+        tags = []
+        for line in lines[4:]:
+            match = re.fullmatch(rb"((?:default:)?(?:user|group|mask|other))::[r-][w-][x-]", line)
+            require(match, "Named identities and malformed ACLs are unsupported")
+            tags.append(match[1])
+        for prefix in (b"", b"default:"):
+            if prefix and prefix + b"user" not in tags:
+                continue
+            require(not prefix or lines[3] == b"# type: directory", "Default ACL on file")
+            for tag in (b"user", b"group", b"mask", b"other"):
+                if tag == b"mask" and prefix + tag not in tags:
+                    continue
+                require(tags and tags.pop(0) == prefix + tag, "Incomplete ACL")
+        require(not tags, "Unexpected ACL entries")
+    require(base in entries and entries[base][2] == b"# type: directory", "Missing root")
+    for name in entries:
+        if name != base:
+            parent = name.rsplit(b"/", 1)[0]
+            require(parent in entries and entries[parent][2] == b"# type: directory",
+                    "Missing parent directory")
     return entries
 
 
@@ -96,11 +130,13 @@ def recover(root, manifest, digest, apply):
     require(stat.S_ISREG(owned(manifest).st_mode), "Expected regular manifest")
     data = manifest.read_bytes()
     require(hashlib.sha256(data).hexdigest() == digest, "Manifest checksum mismatch")
-    expected = records(data)
-    actual = records(capture(root))
+    expected = records(data, root.name)
+    actual = records(capture(root), root.name)
     require(actual.keys() == expected.keys(), "Tree differs from snapshot")
     require(all(actual[k][:2] == expected[k][:2] for k in actual),
             "Owner or group mismatch. Review numeric identities before migration.")
+    require(all(actual[k][2] == expected[k][2] for k in actual), "Entry type mismatch")
+    data = re.sub(rb"^# type: (directory|file)\n", b"", data, flags=re.M)
     changed = sum(actual[k] != expected[k] for k in actual)
     print(f"{len(actual)} entries, {changed} ACL or mode differences", flush=True)
     command = ["setfacl", "--restore=-"]
@@ -108,7 +144,7 @@ def recover(root, manifest, digest, apply):
                    input=data, check=True, stdout=subprocess.DEVNULL if apply else None)
     if apply:
         subprocess.run(command, cwd=root.parent, input=data, check=True)
-        require(records(capture(root)) == expected, "Post-restore verification failed")
+        require(records(capture(root), root.name) == expected, "Post-restore verification failed")
         print("Verified all ACLs and modes")
 
 
