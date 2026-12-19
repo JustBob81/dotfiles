@@ -1,4 +1,4 @@
-# Ubuntu Resolute live USB and XPS hardware check
+# Live USB and hardware validation
 
 Use this checklist before replacing Focal on the Dell XPS 13 9380. It boots
 Ubuntu 26.04.1 Desktop from USB in **Try Ubuntu** mode. It is a compatibility
@@ -10,7 +10,7 @@ The current Ubuntu Desktop image is `ubuntu-26.04.1-desktop-amd64.iso` (about
 128 GB drive is sufficient. Restoring the image erases all contents on the USB
 and temporarily replaces its normal partition layout.
 
-## Step 2: prepare the bootable USB
+## Step 1: prepare the bootable USB
 
 Run these commands on the existing laptop from a terminal. The VM replay
 downloaded the ISO and Canonical-signed checksum files into this evidence
@@ -48,7 +48,7 @@ Do not use a raw `dd` command for this step. The restore destroys existing USB
 contents. After the live test, reformat the drive if you want to use its full
 capacity for regular file storage again.
 
-## Step 3: boot and test the XPS
+## Step 2: boot and test the XPS
 
 Connect the laptop to AC power, insert the prepared USB, power on, and press
 **F12** when the Dell logo appears. Choose the USB/removable drive's UEFI entry.
@@ -232,5 +232,5 @@ to a local file; this committed checklist stays generic.
 
 When finished, shut down from the live session, remove the USB, and boot back
 into Focal. Do not install Resolute until the live-boot, backup, and restore
-gates in the [laptop installation runbook](ubuntu-resolute-laptop-install-runbook.md)
+gates in the [laptop installation runbook](installation.md)
 are all satisfied.

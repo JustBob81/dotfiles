@@ -1,5 +1,10 @@
 # Repaired Ubuntu APT baseline
 
+> Historical record preserved from the pre-consolidation documentation. Statements
+> about pending work describe that period; use [installation](../installation.md)
+> and [validation](../validation.md) for current gates and evidence.
+
+
 This records the existing laptop after the package-repair checkpoint. It is an
 observed baseline and a starting point for declarative configuration, not a
 complete fresh-machine installation specification.

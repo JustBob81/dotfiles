@@ -112,4 +112,16 @@ profile does not replace those versions or relocate their data. In particular,
 MongoDB's existing Focal 5.0 repository remains outside this Resolute policy.
 
 For the physical laptop's observed software, prior keep/retire decisions, and
-remaining coverage gaps, see [the software inventory](software-inventory.md).
+remaining coverage gaps, see [the software inventory](archive/software-inventory.md).
+
+
+## Migration-specific decisions
+
+The [historical software inventory](archive/software-inventory.md) records the
+November 2026 Focal baseline. Preserve data and settings independently of
+package installation. Brave, Chromium, Thunderbird, Wine, ClipGrab, old RVM
+and pyenv are intentionally excluded from fresh installation. Confirm Brother
+HL-L2460DW printer support and the scanner model (likely DS-740D); no
+Brother-specific provisioning is declared. Test actual peripherals after
+migration. Recheck container and database data if used since the inventory;
+see [validation evidence](validation.md#data-bearing-service-follow-up-2026-11-28).

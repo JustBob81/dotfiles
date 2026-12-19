@@ -143,7 +143,7 @@ GPG fingerprint. The launcher and desktop entry are user-local. Updates require
 reviewing the release and updating the manifest; old versioned binaries remain
 available for manual removal. Calibre library and settings are user data, not
 part of this repository. See
-[`../docs/software-inventory.md`](../docs/software-inventory.md).
+[`../docs/archive/software-inventory.md`](../docs/archive/software-inventory.md).
 
 The main `--install-apps` flow also sets GNOME's per-user dark appearance
 preference and Ubuntu's `Yaru-dark` GTK theme when run from a logged-in GNOME
@@ -165,7 +165,7 @@ remains; its old patch was not applied. These runs do not validate XPS hardware
 or constitute OS-upgrade tests. The opt-in LastPass Firefox policy was applied;
 `about:policies` recognized its extension entry, and the user confirmed the
 enabled extension worked. See
-[`../docs/ubuntu-26.04-profile.md`](../docs/ubuntu-26.04-profile.md) for the
+[`../docs/validation.md`](../docs/validation.md) for the
 acceptance gates and third-party review boundary.
 
 With the selected base packages, Resolute installs zsh, Antigen, fzf, fasd, zsh
@@ -292,13 +292,13 @@ dependencies on directory entry. A missing environment must be created and
 synced explicitly; the guide documents the Python 3.9 Pipenv compatibility
 workaround. No uv installation is required. The Ansible shared-tools role
 consumes this same implementation.
-See [the full bootstrap and migration guide](../docs/shared-python-tools.md).
+See [the full bootstrap and migration guide](../docs/language-tooling.md#python-pipx-hatch-and-project-environments).
 
 Node.js uses fnm in a separate user-local layer. `./bootstrap-node-tools` audits
 fnm and the reviewed project Node versions; `./bootstrap-node-tools --apply`
 installs them and sets the outside-project default to the reviewed latest LTS.
 The manifest pins Node 26.13.1 until a later LTS update is reviewed. The
-existing `.nvmrc` pins are preserved. See [Node.js tooling](../docs/node-tools.md).
+existing `.nvmrc` pins are preserved. See [Node.js tooling](../docs/language-tooling.md#nodejs-version-management).
 
 Mise is a shared prerequisite for Ruby and Emacs/Codex. The Resolute profile
 audits and provisions it before the Emacs role; its pinned release and checksum
@@ -308,14 +308,14 @@ Gemfile versions, and disables automatic installs. Run
 `./bootstrap-ruby-tools` to audit and `./bootstrap-ruby-tools --apply` to
 install. RVM startup hooks are retired while `~/.rvm` remains as a local
 rollback copy. The interactive shell helper also removes the system profile
-hook's RVM effects. See [Ruby version management](../docs/ruby-tools.md).
+hook's RVM effects. See [Ruby version management](../docs/language-tooling.md#ruby-version-management).
 
 R uses Rig for user-local R runtimes where portable R supports the host glibc,
 and the CRAN `renv` package for project libraries. On older glibc, the bootstrap
 uses an exactly matching system R and does not attempt an incompatible portable
 build. The legacy `~/.renv` shim checkout and system R are preserved. Projects
 opt into runtime selection by adding `use_rig` to `.envrc`, and should commit
-reviewed `renv.lock` files. See [R version and package management](../docs/r-tools.md).
+reviewed `renv.lock` files. See [R version and package management](../docs/language-tooling.md#r-versions-and-project-packages).
 
 The historical Python location is retained as a persistent declared location;
 managed pipx applications move off their older pyenv interpreter. Existing
@@ -485,10 +485,62 @@ check mode, or real convergence testing.
 
 ## Remaining validation
 
-The [installation runbook](../docs/ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+The [installation runbook](../docs/installation.md#gate-ready-to-erase-focal)
 is authoritative for migration readiness and the order of the combined clean-VM
 Full Recreation test. Validate check mode, first and repeat apply, post-playbook
 tooling reconciliation, reboot and selected applications on the existing
 interactive Desktop VM before introducing automated OS installation. Restore and
 credential rehearsal can proceed independently. Keep the Focal maintenance
 path isolated; do not carry historical vendor endpoints to Resolute.
+
+
+## Partial apply recovery
+
+For the current Focal/Resolute recovery checklist and command order, start at the
+repository [README](../README.md). If Ansible stops partway through, inspect the
+first failed task, registered command output, and final recap; correct that
+failure before retrying. Roles are designed to converge, but external installers
+and network services may have completed only part of their work.
+
+- **User-local runtime replacement:** inspect the active launcher with
+  `readlink -f ~/.local/bin/<tool>` and run its `--version`. Runtime backups are
+  stored below `~/.local/share/laptop-tools/backups`. Keep the previous launcher
+  until the new archive/signature and executable version have been verified.
+  Retry after correcting connectivity or checksum failures; restore a backup if
+  the published command no longer works.
+- **APT source or key changes:** inspect the failed source under
+  `/etc/apt/sources.list.d/` and compare it with `config/apt-repositories*.json`.
+  Do not refresh or upgrade around an unknown signing-key error. Some tasks
+  preserve a prior source, but do not assume every key write has an automatic
+  backup. Inspect the path and any available `.backup` before restoring; remove
+  or repair only a source/key whose origin and fingerprint you have verified,
+  then run the profile check again.
+- **Snap store timeouts:** confirm DNS, route, and HTTPS access from the host.
+  A timed-out install can usually be retried once the connection is stable; do
+  not delete the VM or assume failure means no Snap state changed. Inspect
+  `snap list` first. The verified offline transfer procedure is documented in
+  the Emacs/Resolute evidence and uses the downloaded `.snap` and `.assert` pair.
+- **Dotbot link conflicts:** inspect the destination and Dotbot's reported
+  backup. Do not replace a user-managed file blindly. Move or merge the content
+  deliberately, re-run `./install`, then verify the resulting link target.
+
+VM evidence and disks are preserved outside Git. Fresh-disk runners refuse to
+reuse existing evidence directories: use their documented retry/resume helpers
+for a failed guest, or create a new run directory for a clean replay.
+
+Configuration in Git, encrypted data backups, and independently recoverable
+credentials are separate requirements. None substitutes for the others.
+
+## Release boundaries
+
+Focal uses `ansible/laptop.yml` and `config/apt-repositories.json`; Resolute
+uses `ansible/resolute.yml`, `ansible/run-resolute` and
+`config/apt-repositories-resolute.json`. Require the exact target release and
+never derive a vendor endpoint by rewriting a Bionic or Focal URL. Only reviewed
+vendor sources are selected by their application roles; leave unverified
+vendors absent. Preserve separate controller/managed-host Python constraints.
+
+Ubuntu 26.04.1 was selected for its longer standard-support runway; see the
+[Ubuntu release lifecycle](https://ubuntu.com/about/release-cycle).
+The [validation record](../docs/validation.md) holds scoped evidence; the
+[installation runbook](../docs/installation.md) owns the readiness gates.
