@@ -29,6 +29,7 @@ test = [
   "python tooling/test_shared_tools.py",
   "python tooling/test_node_tools.py",
   "python tooling/test_emacs_tools.py",
+  "python tooling/test_release_candidates.py",
 ]
 tools-audit = "python bootstrap-tools"
 emacs-audit = "python bootstrap-emacs"

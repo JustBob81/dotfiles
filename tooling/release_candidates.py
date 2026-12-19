@@ -2,12 +2,18 @@
 import argparse
 import gzip
 import json
+import math
+import os
+import ssl
+import time
+from email.utils import parsedate_to_datetime
+from http.client import HTTPException
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
 import sys
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
 
@@ -18,13 +24,117 @@ USER_AGENT = 'dotfiles-release-candidate-check/1.0'
 PROVIDERS = {'pypi', 'npm', 'github-release', 'node-lts', 'cran-r', 'cran-package'}
 
 
+TOKEN_ENV = 'RELEASE_MONITOR_GITHUB_TOKEN'
+MAX_ATTEMPTS = 3
+REQUEST_TIMEOUT = 12
+MAX_RETRY_DELAY = 60
+RETRYABLE_HTTP = {408, 429, 500, 502, 503, 504}
+
+
+class FetchError(OSError):
+    """Safe lookup diagnostic: never include raw response bodies or request headers."""
+
+
+def github_api(url):
+    parsed = urlsplit(url)
+    return parsed.scheme == 'https' and parsed.netloc.lower() in (
+        'api.github.com', 'api.github.com:443')
+
+
+def retry_after(value):
+    if not value:
+        return None
+    try:
+        delay = float(value)
+    except ValueError:
+        try:
+            when = parsedate_to_datetime(value)
+            if when.tzinfo is None:
+                return None
+            delay = when.timestamp() - time.time()
+        except (ValueError, TypeError, OverflowError, OSError):
+            return None
+    return max(0, delay) if math.isfinite(delay) else None
+
+
+def http_retry_delay(error, is_github, attempt):
+    """Return seconds to wait, or None for a permanent HTTP error."""
+    headers = error.headers or {}
+    guidance = retry_after(headers.get('Retry-After'))
+    exhausted = is_github and headers.get('X-RateLimit-Remaining') == '0'
+    secondary = False
+    if is_github and error.code == 403 and not exhausted and guidance is None:
+        # GitHub secondary limits can return 403 without the rate-limit headers.
+        # Inspect a small prefix, never print or persist the upstream error body.
+        try:
+            body = error.read(4096).lower()
+            secondary = b'rate limit' in body or b'abuse detection' in body
+        except (OSError, HTTPException):
+            pass
+    rate_limited = is_github and error.code in (403, 429) and (
+        exhausted or guidance is not None or secondary or error.code == 429)
+    if error.code not in RETRYABLE_HTTP and not rate_limited:
+        return None
+
+    delay = 2 ** (attempt - 1)
+    if guidance is not None:
+        delay = max(delay, guidance)
+    if rate_limited and exhausted:
+        try:
+            reset = float(headers.get('X-RateLimit-Reset', ''))
+            if math.isfinite(reset):
+                delay = max(delay, reset - time.time())
+            elif guidance is None:
+                delay = MAX_RETRY_DELAY
+        except (ValueError, TypeError):
+            if guidance is None:
+                delay = MAX_RETRY_DELAY
+    elif rate_limited and guidance is None:
+        # GitHub secondary limit with no Retry-After: wait at least a minute.
+        delay = MAX_RETRY_DELAY
+    return delay
+
+
 def fetch(url):
-    request = Request(url, headers={
-        'Accept': 'application/vnd.github+json, application/json, text/plain',
-        'User-Agent': USER_AGENT,
-    })
-    with urlopen(request, timeout=12) as response:
-        return response.read()
+    is_github = github_api(url)
+    token = os.environ.get(TOKEN_ENV, '').strip()
+    if is_github and token and not re.fullmatch(r'[A-Za-z0-9._~+/=-]+', token):
+        raise FetchError('invalid GitHub token format')
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        request = Request(url, headers={
+            'Accept': 'application/vnd.github+json, application/json, text/plain',
+            'User-Agent': USER_AGENT,
+        })
+        if is_github and token:
+            # urllib does not copy unredirected headers to redirect requests,
+            # including redirects to a different origin or scheme.
+            request.add_unredirected_header('Authorization', 'Bearer ' + token)
+        try:
+            with urlopen(request, timeout=REQUEST_TIMEOUT) as response:
+                return response.read()
+        except HTTPError as error:
+            with error:
+                delay = http_retry_delay(error, is_github, attempt)
+            detail = 'HTTP {}'.format(error.code)
+        except (OSError, HTTPException) as error:
+            reason = error.reason if isinstance(error, URLError) else error
+            # A failed certificate check cannot be corrected by retrying.
+            delay = None if isinstance(reason, ssl.SSLCertVerificationError) else 2 ** (attempt - 1)
+            detail = 'network failure ({})'.format(type(reason).__name__)
+
+        if delay is None:
+            raise FetchError(detail) from None
+        if attempt == MAX_ATTEMPTS:
+            raise FetchError('{} after {} attempts'.format(detail, attempt)) from None
+        if delay > MAX_RETRY_DELAY:
+            raise FetchError('{}; retry wait exceeds {}s limit'.format(
+                detail, MAX_RETRY_DELAY)) from None
+        time.sleep(delay)
+
+
+def redact(value):
+    token = os.environ.get(TOKEN_ENV, '').strip()
+    return value.replace(token, '[REDACTED]') if token else value
 
 
 def version_tuple(value):
@@ -105,12 +215,12 @@ def report(entry):
             status = 'review upstream'
         line = '{:<34} {:<16} -> {:<16} {:<16} {}'.format(
             entry['name'], current, available, status, entry['provider'])
-        return line, status == 'candidate', None
+        return redact(line), status == 'candidate', None
     except (HTTPError, URLError, OSError, ValueError, KeyError, IndexError,
             TypeError, json.JSONDecodeError) as error:
         line = '{:<34} lookup failed: {} ({})'.format(
             entry['name'], error, entry['provider'])
-        return line, False, entry['name']
+        return redact(line), False, entry['name']
 
 
 def main():
