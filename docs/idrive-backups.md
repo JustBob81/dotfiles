@@ -420,6 +420,13 @@ the retired script client or its account state into the new installation.
 
 ### Before reinstalling the laptop
 
+The [installation runbook](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+owns the physical migration decision. Sample restores documented in the
+[recovery history](recovery-plan.md#historical-verified-focal-checkpoints) and
+[WaterRA inventory](software-inventory.md#data-bearing-service-follow-up-2026-11-28)
+do not establish complete backup coverage or a successful older-version
+restore. Verify independent copies of irreplaceable files as well.
+
 - Confirm a recent successful desktop backup in the client and web account.
   Resolve failures before migration. Check `idrive-backup-health` locally too.
 - Confirm the account login, MFA recovery method, and private encryption

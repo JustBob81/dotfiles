@@ -1,19 +1,22 @@
-# Next recovery milestone: Ubuntu 26.04 LTS profile
+<a id="next-recovery-milestone-ubuntu-2604-lts-profile"></a>
+
+# Ubuntu 26.04 LTS profile
 
 ## Target
 
-Build a separate Ubuntu 26.04.1 LTS profile on the `feature/ubuntu-26-04-profile`
-branch. Preserve the proven Focal profile until the new profile passes clean-VM and
-laptop hardware checks. Those checks now pass for the base profile, the main
-`--install-apps` bundle, and applicable XPS hardware. Keep the existing Focal
-installation and verified backup until the remaining recovery and migration
-gates are complete; this profile does not upgrade Focal in place.
+The separate Ubuntu 26.04.1 LTS fresh-install profile was merged in
+[PR #6](https://github.com/JustBob81/dotfiles/pull/6) on 2026-12-07.
+The base profile, main `--install-apps` bundle and applicable XPS hardware
+checks have passed their documented tests. Full Recreation has not yet been
+exercised as a combined clean-VM run. Preserve the existing Focal installation
+until the [migration readiness gates](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+are met. This profile does not upgrade Focal in place.
 
 Ubuntu 26.04 LTS was released April 23, 2026; Canonical lists standard support
 through May 2031. Ubuntu 26.04.1 desktop was released August 27, 2026. Ubuntu
 24.04 remains supported through May 2029, but has a shorter remaining standard
-support window. This milestone selects 26.04.1 for the fresh-install profile and
-will validate the XPS 13 9380 by booting live media before considering an OS change.
+support window. 26.04.1 was selected for the fresh-install profile; applicable XPS 13 9380
+live-media validation passed on 2026-12-06.
 See [Ubuntu release lifecycle](https://ubuntu.com/about/release-cycle),
 [release list](https://ubuntu.com/project/docs/release-team/list-of-releases/), and
 [Ubuntu 26.04.1 Desktop](https://ubuntu.com/download/desktop).
@@ -29,11 +32,12 @@ format are reviewed. The old MongoDB 5.0, Yarn, RVM, Google Cloud, Brave, browse
 and compiler sources are not copied forward. MongoDB 9.0 is separately declared
 as an opt-in Resolute source; see [system application policy](system-applications.md).
 
-An initial separate profile entry point and repository policy now exist:
+The separate profile entry point and base repository policy are:
 `ansible/resolute.yml`, `ansible/run-resolute`, and
-`config/apt-repositories-resolute.json`. It manages only Ubuntu's own sources and
-a small package baseline; package installation is opt-in. The MongoDB source is
-declared separately and remains opt-in; Canonical partner entries are left untouched. The normal
+`config/apt-repositories-resolute.json`. The base policy manages Ubuntu's own sources and a small package baseline;
+reviewed vendor sources are configured by the selected application roles.
+Package installation is opt-in, MongoDB is separate and Canonical partner
+entries are left untouched. The normal
 Focal entry point remains the default. The profile passed clean Ubuntu 26.04.1
 Server and Desktop baseline replays, the main `--install-apps` replay, and the
 physical XPS live-USB hardware check. The separately opted-in Full Recreation
@@ -100,27 +104,16 @@ unchanged.
 See the [Ansible release/support matrix](https://docs.ansible.com/projects/ansible/latest/reference_appendices/release_and_maintenance.html).
 
 The standalone shared-tools bootstrap uses Python 3.8-compatible syntax and was
-run on Focal. Validate it on Resolute's system Python, the 26.04 tarfile extractor,
-package names, `/usr/bin/python3`, Snap, and all Ansible modules. Preserve the
-independent Python 3.12/pipx/Hatch design.
+run on Focal. Selected clean Resolute replays have passed; validation of every
+post-playbook bootstrap together belongs to the Full Recreation gate. Preserve
+the independent Python 3.12/pipx/Hatch design.
 
 ## Work sequence and acceptance
 
-1. Completed 2026-12-06: applicable 26.04 live-USB hardware checks on the XPS
-   passed. The laptop has no fingerprint scanner; see the installation runbook
-   for the sanitized result and optional diagnostics that were unavailable.
-2. Completed: the separate profile's release guard, maintained controller, and
-   repository/package roles passed a clean Resolute cloud-image replay. Audit
-   third-party repository support independently; default unverified vendors to absent.
-3. Completed: interactive Desktop installation and Resolute profile setup passed,
-   including repeat convergence and VM restart/login/shutdown. Emacs/Codex
-   provisioning, startup/shutdown, ERT, authenticated ACP, and interactive Agent
-   Shell also passed, as did LastPass policy recognition and extension use.
-   Review the newer package warning and Snap recovery notes.
-4. Before reinstalling, finish backup and restore verification, credential
-   recovery, and any remaining compatibility checks against the current Focal
-   system. No OS migration has been performed.
-
-Passing the VM establishes software repeatability, not a successful migration.
-The separate physical live-USB hardware gate passed as recorded above. No OS
-migration has been performed.
+Follow the [installation runbook's migration gates](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+for current ordering and physical-install approval. In particular, complete
+the combined clean-VM Full Recreation test using the existing interactive
+Desktop installer before introducing Autoinstall. Backup and credential
+recovery can be rehearsed independently. A passing VM establishes software
+repeatability, not a successful data restore or physical migration.
+No physical OS migration has been recorded.

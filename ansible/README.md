@@ -8,8 +8,9 @@ restore. Start with the repository [recovery guide](../README.md).
 
 ## Ubuntu 26.04 profile
 
-The separate Resolute profile is experimental and does not change the default
-Focal setup. Its base APT policy uses Ubuntu-managed repositories and a small
+The separate Resolute profile was merged in PR #6 and does not change the
+Focal setup. Base and main application bundle validation passed; the combined
+Full Recreation profile still needs a clean-VM replay. Its base APT policy uses Ubuntu-managed repositories and a small
 base package group. Reviewed vendor sources are configured only when their
 corresponding applications are explicitly selected. The profile does not edit
 the Canonical partner source, and system package installation remains opt-in.
@@ -271,7 +272,9 @@ Ubuntu, shut it down and run
 `./ansible/vm-desktop-resolute/refresh-seed EVIDENCE_DIRECTORY`; it preserves
 the original seed as `dotfiles-seed-initial.iso`.
 
-## What this milestone manages
+<a id="what-this-milestone-manages"></a>
+
+## Focal profile: repository and package policy
 
 - Reads the same `../config/apt-repositories.json` used by the repository helper.
 - Requires Ubuntu and the policy's exact release; refuses an unreviewed release.
@@ -511,13 +514,14 @@ These checks cover YAML parsing, preview/apply command dispatch, package opt-in,
 partner-source matching, and real direnv activation using isolated test projects. They do not replace Ansible syntax validation,
 check mode, or real convergence testing.
 
-## Next milestones
+<a id="next-milestones"></a>
 
-1. Commit the validated Hatch/direnv migration and update the draft PR.
-2. Validate archive installation on a clean test system; shared-tool application
-   and convergence have passed on this laptop. Review enabled sources and keys.
-3. Move enabled-source URLs and key identities into shared policy and implement
-   their fresh-machine provisioning, including duplicate-source checks.
-4. Inventory optional application groups and add user, update, service, backup,
-   and hardware roles. Keep credentials and data restoration separate.
-5. Select a supported Ubuntu LTS and test its profile on a clean VM plus hardware.
+## Remaining validation
+
+The [installation runbook](../docs/ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+is authoritative for migration readiness and the order of the combined clean-VM
+Full Recreation test. Validate check mode, first and repeat apply, post-playbook
+tooling reconciliation, reboot and selected applications on the existing
+interactive Desktop VM before introducing automated OS installation. Restore and
+credential rehearsal can proceed independently. Keep the Focal maintenance
+path isolated; do not carry historical vendor endpoints to Resolute.

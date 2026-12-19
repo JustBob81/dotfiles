@@ -34,7 +34,9 @@ generated associations through their applications. The old standalone
 This comparison covers the inspected areas. It cannot establish that every
 historical customization on the laptop is reproducible.
 
-## Declarative tooling that currently converges
+<a id="declarative-tooling-that-currently-converges"></a>
+
+## Declarative tooling status at inventory
 
 | Tooling | Observed on laptop | Dotfiles coverage | Status |
 | --- | --- | --- | --- |
@@ -139,13 +141,15 @@ and restore a sample after migrating. See [IDrive backup setup](idrive-backups.m
   recreated; preserve the source and research data in at least one verified
   backup copy.
 
-## Recommended completion order
+<a id="recommended-completion-order"></a>
 
-1. The WaterRA Pipfile.lock and a 2 GB dataset file were restored from IDrive
-   and SHA-256 matched; the original Python patch release is unknown. Validate
-   a fresh WaterRA environment from the restored source using the declared
-   Python 3.9 line before treating the project as reproducible.
-2. Keep the Resolute VM package checks and convergence tests separate from the
-   physical laptop live-boot/hardware gate, which passed on 2026-12-06. Do not
-   replace the Focal host until the install runbook's backup, restore, and
-   credential gates are satisfied.
+## Remaining inventory and restoration work
+
+Follow the [installation runbook](ubuntu-resolute-laptop-install-runbook.md#gate-ready-to-erase-focal)
+for migration ordering. The WaterRA sample restores recorded above do not
+replace a complete restore of the selected source and datasets, plus rebuilding
+the Python 3.9 environment from its project lockfile. Recheck any database or
+container state created since 2026-11-28. Validate required Brother printer and
+scanner functionality and other peripherals not present during the physical
+live-USB pass. Keep application inventory and data restoration separate from
+the combined clean-VM Full Recreation provisioning test.
